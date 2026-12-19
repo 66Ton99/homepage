@@ -22,12 +22,12 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
 
       - name: Build the pages
-        run: nix develop --command bash -c 'php src/build.php && php src/build_home.php'
+        run: nix develop --command bash -c 'php src/build.php && php src/build_trip_calc.php && php src/build_home.php'
 
       - name: site/ matches the sources
         run: |
           if [ -n "$(git status --porcelain -- site)" ]; then
-            echo "::error::site/ is out of date with src/. Run 'php src/build.php && php src/build_home.php' and commit the result."
+            echo "::error::site/ is out of date with src/. Run 'php src/build.php && php src/build_trip_calc.php && php src/build_home.php' and commit the result."
             git status --porcelain -- site
             git diff -- site
             exit 1

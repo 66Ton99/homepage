@@ -16,9 +16,21 @@ const LINE = '#7d7466';
 const GRID = [125, 116, 102, 40];
 
 const FONT_DIR = '/System/Library/Fonts/Supplemental/';
-const BOLD = FONT_DIR . 'Arial Bold.ttf';
-const REG = FONT_DIR . 'Arial.ttf';
+define(
+    'BOLD',
+    is_file(FONT_DIR . 'Arial Bold.ttf')
+        ? FONT_DIR . 'Arial Bold.ttf'
+        : '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'
+);
+define(
+    'REG',
+    is_file(FONT_DIR . 'Arial.ttf')
+        ? FONT_DIR . 'Arial.ttf'
+        : '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'
+);
 const MONO = '/System/Library/Fonts/Menlo.ttc';
+const MONO_FALLBACK = '/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf';
+const MONO_BOLD_FALLBACK = '/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf';
 
 /**
  * GD asks for a point size and rasterises at 96 dpi; a font size in this file
@@ -211,6 +223,11 @@ function build(
     array $cells,
     string $footerLeft = '66TON99.ORG.UA/AWG-TO-AMPS',
 ): void {
+    global $ONLY_TARGETS;
+    if ($ONLY_TARGETS !== [] && !in_array($name, $ONLY_TARGETS, true)) {
+        return;
+    }
+
     $img = imagecreatetruecolor(W, H);
     imagealphablending($img, false);
     imagefilledrectangle($img, 0, 0, W - 1, H - 1, colour($img, BG));
@@ -237,8 +254,8 @@ function build(
     $line = colour($img, LINE);
 
     $pad = 70;
-    $mono = ttc_face(MONO, 0);
-    $monoBold = ttc_face(MONO, 1);
+    $mono = is_file(MONO) ? ttc_face(MONO, 0) : MONO_FALLBACK;
+    $monoBold = is_file(MONO) ? ttc_face(MONO, 1) : MONO_BOLD_FALLBACK;
     $fKick = new Font($mono, 19);
     $fTitle = new Font(BOLD, $titleSize);
     $fSub = new Font(REG, 25);
@@ -289,6 +306,8 @@ function build(
     printf("%s  (%d, %d)  %s bytes\n", $name, W, H, number_format(filesize($path)));
 }
 
+
+$ONLY_TARGETS = array_slice($argv ?? [], 1);
 
 const CELLS = [['4 AWG', '21.15 mm²'], ['60 °C', '62 A'], ['200 °C', '131 A'], ['0 AWG', '112 A']];
 
@@ -343,4 +362,28 @@ build(
     '17 калібрів',
     66,
     CELLS,
+);
+
+build(
+    'og-trip-calc.png',
+    'Road trip / fuel price · distance · consumption',
+    'Trip fuel cost calculator',
+    'Fuel volume, total cost, cost per km or mile, passenger split and '
+    . 'shareable links for metric and imperial units.',
+    'metric & imperial',
+    72,
+    [['Distance', '250 km'], ['Usage', '7.5 L/100'], ['Fuel', '18.75 L'], ['Cost', '30.00 €']],
+    footerLeft: '66ton99.org.ua/trip-calc',
+);
+
+build(
+    'og-trip-calc-uk.png',
+    'Дорога / ціна палива · відстань · розхід',
+    'Калькулятор вартості поїздки',
+    'Об\'єм пального, повна сума, ціна за км або милю, розподіл між пасажирами '
+    . 'та посилання з параметрами розрахунку.',
+    'км та милі',
+    64,
+    [['Відстань', '250 км'], ['Розхід', '7,5 л/100'], ['Паливо', '18,75 л'], ['Сума', '1 050 ₴']],
+    footerLeft: '66ton99.org.ua/uk/trip-calc',
 );

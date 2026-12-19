@@ -2096,6 +2096,9 @@ function main(array $en, array $enFaq, array $uk, array $ukFaq): void
     $homeUk = BASE . '/uk';
     $homeAlts = $altLinks($homeEn, $homeUk);
     $pageAlts = $altLinks(EN_URL, UK_URL);
+    $tripEn = BASE . '/trip-calc';
+    $tripUk = BASE . '/uk/trip-calc';
+    $tripAlts = $altLinks($tripEn, $tripUk);
     $enUrl = EN_URL;
     $ukUrl = UK_URL;
 
@@ -2126,6 +2129,18 @@ function main(array $en, array $enFaq, array $uk, array $ukFaq): void
             <changefreq>monthly</changefreq>
             <priority>0.9</priority>
         {$pageAlts}
+          </url>
+          <url>
+            <loc>{$tripEn}</loc>
+            <changefreq>monthly</changefreq>
+            <priority>0.9</priority>
+        {$tripAlts}
+          </url>
+          <url>
+            <loc>{$tripUk}</loc>
+            <changefreq>monthly</changefreq>
+            <priority>0.8</priority>
+        {$tripAlts}
           </url>
         </urlset>
 

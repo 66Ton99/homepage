@@ -25,6 +25,10 @@ function system_map(string $alt, string $stack, string $mapping): string
 
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
     . 'd="M3 5.5h18v1.6H3V5.5Zm0 4.1h18v2.2H3V9.6Zm0 4.7h18v3H3v-3Zm0 5.5h18v1.2H3v-1.2Z"/></svg>';
+const ICON_TRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
+    . 'd="M6 19a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Zm0-3.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z'
+    . 'M18 10a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Zm0-3.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z'
+    . 'M8.1 15.1 15.9 8.9l1 1.25-7.8 6.2-1-1.25ZM4 6.7h7v1.6H4V6.7Zm9 9h7v1.6h-7v-1.6Z"/></svg>';
 
 /**
  * Render the Tools list.
@@ -33,15 +37,15 @@ const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentCol
  * language switcher is what moves between languages, so listing the other
  * translation here as a second entry would just be the same page twice.
  *
- * @param list<array{string,string}> $items
+ * @param list<array{string,string,string}> $items
  */
 function tools(array $items, string $openLabel, string $hreflang): string
 {
     $out = [];
-    foreach ($items as [$href, $label]) {
+    foreach ($items as [$href, $label, $icon]) {
         $out[] = "            <li>\n"
             . '              <a class="profile-link" href="' . $href . '" hreflang="' . $hreflang . "\">\n"
-            . '                ' . ICON . "\n"
+            . '                ' . $icon . "\n"
             . '                <strong>' . $label . "</strong>\n"
             . '                <span>' . $openLabel . "</span>\n"
             . "              </a>\n"
@@ -51,8 +55,14 @@ function tools(array $items, string $openLabel, string $hreflang): string
     return implode("\n", $out);
 }
 
-$enTools = [['/awg-to-amps', 'AWG to amps']];
-$ukTools = [['/uk/awg-to-amps', 'AWG в ампери']];
+$enTools = [
+    ['/awg-to-amps', 'AWG to amps', ICON],
+    ['/trip-calc', 'Trip cost calculator', ICON_TRIP],
+];
+$ukTools = [
+    ['/uk/awg-to-amps', 'AWG в ампери', ICON],
+    ['/uk/trip-calc', 'Калькулятор поїздки', ICON_TRIP],
+];
 
 $EN = [
     'LANG' => 'en',
@@ -63,7 +73,7 @@ $EN = [
     'OG_IMAGE_ALT' => '66Ton99 — profiles and engineering references',
     'TITLE' => '66Ton99 — profiles and engineering references',
     'DESC' => '66Ton99 personal index: profile links and engineering references, '
-        . 'including an AWG to amps chart and wire gauge ampacity calculator.',
+        . 'including an AWG to amps chart, wire gauge calculator and trip fuel cost calculator.',
     'LANG_LINKS' => '<span aria-current="true" lang="en">EN</span>'
         . '<a href="/uk" hreflang="uk" lang="uk">УК</a>',
     'A_HEADER' => 'Site header',
@@ -91,7 +101,7 @@ $UK = [
     'OG_IMAGE_ALT' => '66Ton99 — профілі та інженерні довідники',
     'TITLE' => '66Ton99 — профілі та інженерні довідники',
     'DESC' => 'Персональний індекс 66Ton99: посилання на профілі та інженерні довідники, '
-        . 'зокрема таблиця AWG в ампери й калькулятор перерізу дроту.',
+        . 'зокрема таблиця AWG в ампери, калькулятор перерізу дроту й калькулятор вартості поїздки.',
     'LANG_LINKS' => '<a href="/" hreflang="en" lang="en">EN</a>'
         . '<span aria-current="true" lang="uk">УК</span>',
     'A_HEADER' => 'Шапка сайту',

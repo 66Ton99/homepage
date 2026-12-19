@@ -472,6 +472,208 @@ async function runUrl(file, label, expect) {
         s2.querySelector('link[rel=canonical]').href, "https://66ton99.org.ua" + base);
 }
 
+// ---------------------------------------------------------------------------
+// Trip fuel cost calculator pages + homepage/sitemap integration
+// ---------------------------------------------------------------------------
+
+function parseMoney(text) {
+  const cleaned = text.replace(/[^0-9,.-]/g, "");
+  // uk-UA uses comma as decimal separator; en-US uses dot (with comma thousands).
+  const normalized = cleaned.includes(",") && !cleaned.includes(".")
+    ? cleaned.replace(",", ".")
+    : cleaned.replace(/,/g, "");
+  return Number.parseFloat(normalized);
+}
+
+async function runTripLinks() {
+  console.log("\n== Trip calc homepage & sitemap ==");
+  for (const [file, href, label] of [
+    ["../site/_pages/index.html", "/trip-calc", "EN"],
+    ["../site/_pages/uk-index.html", "/uk/trip-calc", "UK"],
+  ]) {
+    const dom = new JSDOM(fs.readFileSync(file, "utf8"));
+    const d = dom.window.document;
+    check(`${label} homepage links to ${href}`, Boolean(d.querySelector(`a[href="${href}"]`)), true);
+    const asideCounts = [...d.querySelectorAll("aside.links header span:last-child")].map((el) => el.textContent);
+    check(`${label} homepage lists 02 tools`, asideCounts.includes("02"), true);
+  }
+  const sitemap = fs.readFileSync("../site/sitemap.xml", "utf8");
+  check("sitemap lists /trip-calc", sitemap.includes("<loc>https://66ton99.org.ua/trip-calc</loc>"), true);
+  check("sitemap lists /uk/trip-calc", sitemap.includes("<loc>https://66ton99.org.ua/uk/trip-calc</loc>"), true);
+}
+
+async function runTripCalc(file, label, expect) {
+  console.log(`\n== Trip calc ${label} ==`);
+  let copiedText = "";
+  const html = fs.readFileSync(file, "utf8");
+  const dom = new JSDOM(html, {
+    runScripts: "dangerously", pretendToBeVisual: true,
+    url: "https://66ton99.org.ua" + expect.path,
+    beforeParse(win) {
+      Object.defineProperty(win.navigator, "clipboard", {
+        value: {
+          writeText(text) {
+            copiedText = text;
+            return Promise.resolve();
+          },
+        },
+        configurable: true,
+      });
+    },
+  });
+  const w = dom.window;
+  const d = w.document;
+  const $ = (id) => d.getElementById(id);
+  const set = (id, v) => {
+    $(id).value = v;
+    $(id).dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+  const pickRadio = (name, value) => {
+    d.querySelector(`input[name="${name}"][value="${value}"]`).checked = true;
+    $("modeBar").dispatchEvent(new w.Event("change", { bubbles: true }));
+  };
+
+  // Static rows and initial defaults
+  check("static profile rows in DOM", d.querySelectorAll("#scenarioTableBody tr[data-profile]").length, 8);
+  check("default selected profile row", d.querySelector("#scenarioTableBody tr.is-selected").dataset.profile, "mixed");
+  check("default total cost", $("totalCostResult").textContent, expect.total);
+  check("default fuel needed", $("fuelNeededResult").textContent, expect.fuel);
+  check("default cost per km", $("costPerDistResult").textContent, expect.perKm);
+  check("optional results hidden initially", $("optionalResults").hidden, true);
+
+  // Round trip doubles fuel and cost while cost per km stays constant
+  pickRadio("tripDirection", "round-trip");
+  check("round-trip total cost doubled", $("totalCostResult").textContent, expect.totalRt);
+  check("round-trip fuel doubled", $("fuelNeededResult").textContent, expect.fuelRt);
+  check("round-trip cost per km unchanged", $("costPerDistResult").textContent, expect.perKm);
+  pickRadio("tripDirection", "one-way");
+
+  // Passenger split reveals breakdown card
+  set("passengers", "4");
+  check("passenger split reveals breakdown", $("optionalResults").hidden, false);
+  check("cost per person for 4", $("costPerPersonResult").textContent, expect.per4);
+
+  // Optional extras + tank fills
+  $("optionalExtras").open = true;
+  $("optionalExtras").dispatchEvent(new w.Event("toggle"));
+  set("extraCost", "10");
+  set("tankSize", "50");
+  checkClose("total with extra cost", parseMoney($("totalCostResult").textContent), expect.totalNum + 10, 0.01);
+  checkClose("cost per km with extra", parseMoney($("costPerDistResult").textContent), (expect.totalNum + 10) / 250, 0.01);
+  checkClose("cost per person with extra", parseMoney($("costPerPersonResult").textContent), (expect.totalNum + 10) / 4, 0.01);
+  check("tank fills visible", $("tankFillsWrap").hidden, false);
+  check("tank fills readout", $("tankFillsResult").textContent.includes("38%"), true);
+
+  // Copy summary writes localized breakdown
+  $("copySummary").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  await wait(20);
+  check("copySummary copied text", copiedText.length > 40, true);
+  check("copySummary includes fuel volume", copiedText.includes(expect.fuel), true);
+  check("copySummary includes tank fills", copiedText.includes("38%"), true);
+
+  // Reset before unit & currency checks
+  $("resetButton").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check("reset restores default total", $("totalCostResult").textContent, expect.total);
+  check("reset hides breakdown", $("optionalResults").hidden, true);
+
+  // Unit toggle metric -> imperial preserves total cost closely and flips labels
+  const beforeTotal = parseMoney($("totalCostResult").textContent);
+  pickRadio("unitSystem", "imperial");
+  check("imperial distance label updated", $("distanceLabel").textContent.includes(expect.mileWord), true);
+  check("imperial fuel unit updated", $("fuelNeededResult").textContent.includes(expect.galUnit), true);
+  checkClose("imperial preserves total cost", parseMoney($("totalCostResult").textContent), beforeTotal, beforeTotal * 0.01);
+  pickRadio("unitSystem", "metric");
+  checkClose("metric distance restored", Number.parseFloat($("distance").value), 250, 0.2);
+
+  // Currency switch updates untouched default price, preserves custom price
+  $("currency").value = expect.otherCur;
+  $("modeBar").dispatchEvent(new w.Event("change", { bubbles: true }));
+  check("currency switch updates default price", Number.parseFloat($("fuelPrice").value), expect.otherCurPrice);
+  set("fuelPrice", "99");
+  $("currency").value = expect.defCur;
+  $("modeBar").dispatchEvent(new w.Event("change", { bubbles: true }));
+  check("currency switch preserves custom price", $("fuelPrice").value, "99");
+  $("resetButton").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+
+  // Clicking a scenario table row loads city consumption (10 L/100 km)
+  d.querySelector('#scenarioTableBody tr[data-profile="city"] .row-btn')
+    .dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check("city preset sets consumption to 10", $("consumption").value, "10");
+  check("city preset updates fuel needed", $("fuelNeededResult").textContent, expect.cityFuel);
+  check("city preset selects city row", d.querySelector("#scenarioTableBody tr.is-selected").dataset.profile, "city");
+
+  // Edge cases: zero distance and invalid imperial MPG
+  set("distance", "0");
+  check("zero distance shows dash for cost/km", $("costPerDistResult").textContent, "—");
+  check("zero distance never outputs NaN", $("totalCostResult").textContent.includes("NaN"), false);
+  pickRadio("unitSystem", "imperial");
+  set("distance", "100");
+  set("consumption", "0");
+  check("zero MPG marks status danger", $("statusBadge").classList.contains("danger"), true);
+  check("zero MPG shows dash for fuel", $("fuelNeededResult").textContent, "—");
+}
+
+async function runTripCalcUrl(file, label, expect) {
+  console.log(`\n== Trip calc URLs ${label} ==`);
+  const base = expect.path;
+  const other = expect.other;
+  const path = (win) => win.location.pathname + win.location.search;
+  const lang = (win) => {
+    const a = win.document.querySelector(".langswitch a");
+    return a.pathname + a.search;
+  };
+
+  // 1. Clean defaults, writing non-defaults, language link sync, reset
+  const dom = new JSDOM(fs.readFileSync(file, "utf8"), {
+    runScripts: "dangerously", pretendToBeVisual: true,
+    url: "https://66ton99.org.ua" + base,
+  });
+  const w = dom.window;
+  const d = w.document;
+  const $ = (id) => d.getElementById(id);
+  const set = (id, v) => {
+    $(id).value = v;
+    $(id).dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+
+  check("defaults leave URL clean", path(w), base);
+  check("language switch starts clean", lang(w), other);
+  d.querySelector('input[name="tripDirection"][value="round-trip"]').checked = true;
+  $("modeBar").dispatchEvent(new w.Event("change", { bubbles: true }));
+  check("round-trip writes dir=rt immediately", path(w), base + "?dir=rt");
+  check("language switch mirrors dir=rt", lang(w), other + "?dir=rt");
+  set("distance", "400");
+  await wait(500);
+  check("distance edit reaches URL", path(w).includes("d=400"), true);
+  check("default consumption omitted from URL", path(w).includes("c="), false);
+  $("resetButton").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  await wait(500);
+  check("reset restores clean URL", path(w), base);
+  check("reset clears language switch", lang(w), other);
+
+  // 2. Shared link restores every field without converting URL values
+  const query = "?dir=rt&d=300&c=8&p=60&pax=3&ext=150&tank=50&cur=UAH";
+  const shared = new JSDOM(fs.readFileSync(file, "utf8"), {
+    runScripts: "dangerously", pretendToBeVisual: true,
+    url: "https://66ton99.org.ua" + base + query,
+  });
+  const sw = shared.window;
+  const sd = sw.document;
+  const g = (id) => sd.getElementById(id);
+  check("shared restores round-trip", sd.querySelector('input[name="tripDirection"]:checked').value, "round-trip");
+  check("shared restores currency", g("currency").value, "UAH");
+  check("shared restores price without overwrite", g("fuelPrice").value, "60");
+  check("shared restores distance", g("distance").value, "300");
+  check("shared restores consumption", g("consumption").value, "8");
+  check("shared restores passengers", g("passengers").value, "3");
+  check("shared opens optional extras", g("optionalExtras").open, true);
+  check("shared fuel volume", g("fuelNeededResult").textContent, expect.sharedFuel);
+  check("shared total cost", g("totalCostResult").textContent, expect.sharedTotal);
+  check("shared per-person cost", g("costPerPersonResult").textContent, expect.sharedPerson);
+  check("shared syncs language switch", lang(sw), other + query);
+  check("canonical ignores query string", sd.querySelector("link[rel=canonical]").href, "https://66ton99.org.ua" + base);
+}
+
 // One entry point. There used to be two, and the first one's process.exit()
 // killed the second mid-run — silently, because the exit code was still 0.
 (async () => {
@@ -490,6 +692,53 @@ async function runUrl(file, label, expect) {
     { skin50: "+0,01%", lineLabel: "Лінійна напруга / В", watt: "Вт", ac1Zero: "111,8 А",
       v1: "230", v3: "400", freq: "50",
       run3: 202.5, run3small: 27.6, p1: 25.7, p3: 70.9 });
+  await runTripLinks();
+  await runTripCalc("../site/_pages/trip-calc.html", "EN", {
+    path: "/trip-calc",
+    defCur: "EUR",
+    otherCur: "USD",
+    otherCurPrice: 0.95,
+    total: "30.00\u00a0€",
+    totalNum: 30,
+    totalRt: "60.00\u00a0€",
+    fuel: "18.75\u00a0L",
+    fuelRt: "37.50\u00a0L",
+    perKm: "0.12\u00a0€/km",
+    per4: "7.50\u00a0€",
+    cityFuel: "25.00\u00a0L",
+    mileWord: "mi",
+    galUnit: "gal",
+  });
+  await runTripCalc("../site/_pages/uk-trip-calc.html", "UK", {
+    path: "/uk/trip-calc",
+    defCur: "UAH",
+    otherCur: "EUR",
+    otherCurPrice: 1.6,
+    total: "1\u00a0050,00\u00a0₴",
+    totalNum: 1050,
+    totalRt: "2\u00a0100,00\u00a0₴",
+    fuel: "18,75\u00a0л",
+    fuelRt: "37,50\u00a0л",
+    perKm: "4,20\u00a0₴/км",
+    per4: "262,50\u00a0₴",
+    cityFuel: "25,00\u00a0л",
+    mileWord: "миль",
+    galUnit: "гал",
+  });
+  await runTripCalcUrl("../site/_pages/trip-calc.html", "EN", {
+    path: "/trip-calc",
+    other: "/uk/trip-calc",
+    sharedFuel: "48.00\u00a0L",
+    sharedTotal: "3,030.00\u00a0₴",
+    sharedPerson: "1,010.00\u00a0₴",
+  });
+  await runTripCalcUrl("../site/_pages/uk-trip-calc.html", "UK", {
+    path: "/uk/trip-calc",
+    other: "/trip-calc",
+    sharedFuel: "48,00\u00a0л",
+    sharedTotal: "3\u00a0030,00\u00a0₴",
+    sharedPerson: "1\u00a0010,00\u00a0₴",
+  });
   console.log(
     failures
       ? `\n${failures} of ${total} checks FAILED`

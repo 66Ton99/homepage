@@ -13,10 +13,13 @@ site/                       mirrors /var/www/66ton99.org.ua exactly
     uk-index.html             -> https://66ton99.org.ua/uk
     awg-to-amps.html          -> https://66ton99.org.ua/awg-to-amps
     uk-awg-to-amps.html       -> https://66ton99.org.ua/uk/awg-to-amps
+    trip-calc.html            -> https://66ton99.org.ua/trip-calc
+    uk-trip-calc.html         -> https://66ton99.org.ua/uk/trip-calc
   robots.txt  sitemap.xml
   favicon.svg  apple-touch-icon.png  site.webmanifest
   og-home.png  og-home-uk.png
   og-awg-to-amps.png  og-awg-to-amps-uk.png
+  og-trip-calc.png  og-trip-calc-uk.png
 src/                        generator for the pages
 deploy.sh                   rsync to the server
 ```
@@ -38,13 +41,15 @@ type so the two languages cannot drift apart.
 
 - `src/template.html` / `src/build.php` — the AWG page: content, translations,
   JSON-LD, the data table, `robots.txt` and `sitemap.xml`
+- `src/template-trip-calc.html` / `src/build_trip_calc.php` — the trip fuel cost
+  calculator page: content, translations, JSON-LD and vehicle profile comparison table
 - `src/template-home.html` / `src/build_home.php` — the homepage
 - `src/system-map.svg` — homepage artwork, inlined as a data URI at build time
   with its labels translated per language
 - `src/lib.php` — the shared template renderer and JSON encoder
-- `src/make_og.php` — the four 1200×630 Open Graph cards
-- `src/test.js` — jsdom checks of the calculator against the rendered pages,
-  including the DC / AC 1-phase / AC 3-phase behaviour
+- `src/make_og.php` — the 1200×630 Open Graph cards
+- `src/test.js` — jsdom checks of the calculators against the rendered pages,
+  including the DC / AC 1-phase / AC 3-phase behaviour and trip cost scenarios
 - `src/make_home_template.php` — one-shot, only rerun if the homepage is redesigned
 
 The generators need **PHP 8.5** with `mbstring`; `make_og.php` additionally
@@ -63,12 +68,13 @@ and check `php -m` lists `gd` and `mbstring`.
 ```bash
 cd src
 php build.php           # AWG pages + robots.txt + sitemap.xml
+php build_trip_calc.php # trip fuel cost calculator pages
 php build_home.php      # homepages
-php make_og.php         # ../site/og-*.png
+php make_og.php         # ../site/og-*.png (pass filenames to build only specific cards)
 npm install && npm test # jsdom checks against the pages just built
 ```
 
-Edit content in `src/build.php`, never in `site/_pages/*.html` — those are build
+Edit content in `src/build.php` / `src/build_trip_calc.php`, never in `site/_pages/*.html` — those are build
 output and get overwritten.
 
 ## Deploy
