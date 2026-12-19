@@ -42,7 +42,7 @@ final readonly class SnapshotDiff
                 $a = $before[$key] ?? null;
                 $b = $after[$key] ?? null;
 
-                if ($a === $b) {
+                if (\is_array($a) && \is_array($b) ? VehicleSnapshot::equal($a, $b) : $a === $b) {
                     ++$unchanged;
                     continue;
                 }

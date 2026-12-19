@@ -106,9 +106,6 @@ jobs:
           nix develop ../.. --command php bin/console doctrine:migrations:migrate --no-interaction
           nix develop ../.. --command php bin/console doctrine:schema:validate
 
-      - name: PHP tests
-        run: nix develop ../.. --command composer test
-
       - name: Install front-end dependencies
         run: nix develop ../.. --command npm install --no-audit --no-fund
 
@@ -122,3 +119,6 @@ jobs:
             echo "::error::public/build/ is not ignored. Nothing built belongs in this repository."
             exit 1
           fi
+
+      - name: PHP tests
+        run: nix develop ../.. --command composer test

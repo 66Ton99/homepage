@@ -8,6 +8,7 @@ use App\Entity\AppUser;
 use Psr\Cache\CacheItemPoolInterface;
 use App\Import\FixtureImporter;
 use App\Spec\RegistrySynchroniser;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -38,10 +39,22 @@ abstract class DatabaseTestCase extends WebTestCase
 
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
 
+        $conn = $this->em->getConnection();
         $tool = new SchemaTool($this->em);
         $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-        $tool->dropSchema($metadata);
-        $tool->createSchema($metadata);
+        $isMysql = $conn->getDatabasePlatform() instanceof AbstractMySQLPlatform;
+
+        if ($isMysql) {
+            $conn->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        }
+        try {
+            $tool->dropSchema($metadata);
+            $tool->createSchema($metadata);
+        } finally {
+            if ($isMysql) {
+                $conn->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
+            }
+        }
 
         self::getContainer()->get(RegistrySynchroniser::class)->synchronise();
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.6] - 2026-12-19
+
+### Fixed
+- Fixed `SnapshotDiff` to compare array values with `VehicleSnapshot::equal()` so MySQL JSON key reordering does not report unchanged spec values as changed.
+- Wrapped `SchemaTool::dropSchema()` / `createSchema()` in `SET FOREIGN_KEY_CHECKS = 0` / `1` on MySQL in `DatabaseTestCase`.
+- Moved front-end asset build steps before `PHP tests` in `.github/workflows/ci.yml` so `public/build/entrypoints.json` is present for controller tests.
+
 ## [1.0.5] - 2026-12-19
 
 ### Fixed
