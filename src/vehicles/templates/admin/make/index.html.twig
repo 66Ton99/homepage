@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Make index{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li><a href="{{ path('vehicles_admin') }}">{{ 'admin.title'|trans }}</a></li>
+    <li>Make</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'admin.title'|trans }}</p>
+        <h1>Make</h1>
+    </section>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="section-kicker">{{ 'admin.records'|trans }}</p>
+                <h2>Make</h2>
+            </div>
+            <div class="count">{{ 'index.count'|trans({'%count%': makes|length}) }}</div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Id</th>
+                        <th scope="col">Slug</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Country</th>
+                        <th scope="col">{{ 'moderation.actions'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for make in makes %}
+                    <tr>
+                        <th scope="row">{{ make.id }}</th>
+                        <td class="value">{{ make.slug }}</td>
+                        <td class="value">{{ make.name }}</td>
+                        <td class="value">{{ make.country }}</td>
+                        <td>
+                            <a href="{{ path('app_admin_make_show', {'id': make.id}) }}">{{ 'admin.show'|trans }}</a>
+                            <a href="{{ path('app_admin_make_edit', {'id': make.id}) }}">{{ 'admin.edit'|trans }}</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5">{{ 'admin.empty'|trans }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-body">
+            <a class="oauth-button" href="{{ path('app_admin_make_new') }}">{{ 'admin.create'|trans }}</a>
+        </div>
+    </article>
+{% endblock %}

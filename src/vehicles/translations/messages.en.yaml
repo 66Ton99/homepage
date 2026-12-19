@@ -1,0 +1,301 @@
+wiki:
+    name: Vehicles
+    eyebrow: Reference · motorcycles
+    description: A wiki of motorcycle specifications, with every value carrying its source.
+    intro: >-
+        Specifications with their sources attached. Every number states the unit it
+        was published in, how it was measured, and which document it came from —
+        because two manufacturers rarely mean the same thing by the same word.
+
+nav:
+    home: Home
+    language: Language
+    breadcrumb: Breadcrumb
+
+footer:
+    left: 66ton99.org.ua
+    right: Facts with citations. No manufacturer prose, layout or photography.
+
+search:
+    label: Search
+    placeholder: Make, model or year
+    title: Search
+    eyebrow: Find a vehicle
+    intro: >-
+        By make, model year or model name. Every choice lands in the address, so
+        a result is something you can send to somebody.
+    submit: Search
+    results_kicker: Results
+    results: Matching vehicles
+    no_results: Nothing matches those terms.
+    caption: Matching vehicles, with their manufacturer and model year.
+    vehicle: Model
+    make: Manufacturer
+    year: Model year
+    pagination: Pages
+
+filter:
+    any: Any
+    make: Manufacturer
+    year: Model year
+    propulsion: Propulsion
+    category: Category
+    apply: Apply
+
+compare:
+    title: Comparison
+    eyebrow: Side by side
+    intro: >-
+        Attribute by attribute, in one unit per row. A figure this page computed
+        rather than quoted says so, and values measured under different
+        conventions are never set against each other.
+    caption: Compared attribute by attribute, in the unit named on each row.
+    pick: Pick
+    pick_one: 'Add %vehicle% to the comparison'
+    pick_heading: Choose at least two
+    pick_note: Up to four fit across the table.
+    submit: Compare
+    change: Change the selection
+    against: Compare with another
+    missing: 'Not found, and left out of the table: %paths%.'
+    not_recorded: not recorded
+    not_recorded_title: This vehicle has no value for this attribute at all — which is not the same as a value the source published as unknown.
+    highest: highest
+    lowest: lowest
+    conventions_differ: >-
+        Published under different measuring points (%points%). Each has its own
+        row: they are different quantities, and no conversion between them
+        exists to make one row honest.
+
+index:
+    kicker: Catalogue
+    vehicles: Vehicles
+    count: '{0}nothing|{1}1 entry|]1,Inf[ %count% entries'
+    empty: Nothing matches that yet.
+    needs_data_kicker: Queue
+    needs_data: Needs data
+    needs_data_note: Vehicles whose sources left something unpublished.
+    needs_data_empty: Every published value has a number.
+    unknown_values: '{1}1 unknown value|]1,Inf[ %count% unknown values'
+
+make:
+    eyebrow: Manufacturer
+
+vehicle:
+    attribute: Attribute
+    value: Value
+    source: Source
+    history: History
+    revisions: '{0}no revisions|{1}1 revision|]1,Inf[ %count% revisions'
+    table_caption: 'Published specifications for %vehicle%, grouped as the registry orders them.'
+    unknown_values: '{1}One value on this page is unknown — the source did not publish it.|]1,Inf[ %count% values on this page are unknown — the sources did not publish them.'
+
+units:
+    label: Units
+    metric: Metric
+    imperial: Imperial
+
+value:
+    yes: 'Yes'
+    no: 'No'
+    converted: converted
+    as_printed: As the source printed it
+    unknown_year: 'Year unknown'
+
+i18n:
+    untranslated: This vehicle has no Ukrainian text yet. The English is shown below.
+    stale: The English text has changed since this translation was written.
+
+history:
+    title: History
+    kicker: Revisions
+    revisions: Every edit
+    when: When
+    who: Who
+    summary: Summary
+    compare: Compare
+    diff: Diff
+    rollback: rollback
+    importer: importer
+
+diff:
+    title: Diff
+    kicker: Comparison
+    changes: What changed
+    between: 'Revision %from% against revision %to%.'
+    field: Field
+    old: Before
+    new: After
+    added: added
+    removed: removed
+    changed: changed
+    identical: These two revisions are identical.
+    unchanged: '{0}nothing unchanged|{1}1 field unchanged|]1,Inf[ %count% fields unchanged'
+
+removed:
+    eyebrow: Removed
+    title: This entry has been removed
+    body: >-
+        A moderator removed it. Nothing was deleted — the record and its full
+        history are intact, and it can be restored.
+    back: Back to the index
+
+group:
+    electric-drive: Electric drive
+    engine: Engine
+    charging: Charging
+    chassis: Chassis
+    suspension: Suspension
+    dimensions: Dimensions
+
+category:
+    enduro: Enduro
+    motocross: Motocross
+    trail: Trail
+    supermoto: Supermoto
+    trials: Trials
+    street: Street
+    adventure: Adventure
+    scooter: Scooter
+
+propulsion:
+    electric: Electric
+    combustion: Combustion
+    hybrid: Hybrid
+
+convention:
+    none: ''
+    unqualified: unqualified
+    rake_from_vertical: from vertical
+    rake_from_horizontal: from horizontal
+    torque_at_motor_shaft: at the motor shaft
+    torque_at_rear_wheel: at the rear wheel
+    weight_dry: dry
+    weight_kerb: kerb
+    fully_extended: fully extended
+    static_sag: at static sag
+
+account:
+    eyebrow: Account
+    title: Account
+    register: Create an account
+    register_intro: >-
+        Reading needs no account. Editing needs one whose address has been
+        confirmed, which is the only thing this asks you for.
+    register_instead: Create an account
+    login_instead: Already have one? Log in
+    log_in: Log in
+    with_google: Continue with Google
+    or: or
+    log_out: Log out
+    display_name: Display name
+    display_name_help: Shown beside every edit you make.
+    email: E-mail address
+    password: Password
+    password_again: Repeat the password
+    check_email: Check your mail
+    check_email_body: 'A link is on its way to %email%. It works once, and expires in a day.'
+    verify_subject: Confirm your address
+    verify_greeting: 'Hello %name%,'
+    verify_body: 'Use the link below to confirm this address. It works once and expires in %hours% hours.'
+    verify_ignore: If you did not create an account, nothing happens if you ignore this.
+    verify_failed: That link no longer works
+    verify_failed_body: >-
+        It may have expired, or already been used. Ask for a new one and the
+        old one stops working for good.
+    verified: Address confirmed. You can log in and edit now.
+    already_verified: That address is already confirmed.
+    resend: Send a new link
+    unverified: This account cannot edit yet — its address has not been confirmed.
+    since: Member since
+    rights: Rights
+    details: Details
+    contributions: Contributions
+    your_edits: Your edits
+    no_edits: No edits yet.
+
+form:
+    website: Website
+markup:
+edit:
+    eyebrow: Editing
+    title: Edit
+    this: Edit this vehicle
+    new: Add a vehicle
+    editing: 'Editing %vehicle%'
+    intro_note: >-
+        Type values as the source printed them, units and all. The wiki
+        normalises them and keeps the original for the citation.
+    identity: Identity
+    prose: Prose
+    prose_note: 'You are editing the %locale% text. The other language is left as it is.'
+    values: Specifications
+    values_note: One row per value. A value the source did not publish is unknown, not blank.
+    variants: Variants
+    variants_note: Only where one model year comes in several power levels or trims.
+    model_name: Model name
+    model_year_help: Leave empty if the manufacturer does not state one.
+    slug: URL slug
+    slug_help: Derived from the model name and year if you leave this empty. It cannot be changed silently later.
+    slug_format: A slug is lower-case letters, digits and single hyphens.
+    status: Status
+    intro: Introduction
+    body: Article
+    markup_help: '**bold**, *italic*, `code`, "## " for a heading, "- " for a list, [text](https://…) for a link. No HTML.'
+    summary: Edit summary
+    summary_help: What changed, and why. Shown in the history beside your name.
+    save: Save
+    saved: Saved.
+    nothing_changed: Nothing changed, so nothing was recorded.
+    add_value: Add a row
+    add_variant: Add a variant
+    remove: Remove
+    order: Order
+    variant: Variant
+    all_variants: All variants
+    variant_name: Variant name
+    variant_slug: Variant slug
+    choose_attribute: Choose an attribute
+    choose_source: Choose a source
+    choose_make: Choose a manufacturer
+    convention: Measured
+    convention_help: Only where the source says how. Two values of one attribute measured differently are two facts, not one.
+    unknown: The source published no value
+    unknown_help: Renders as an em dash and puts the vehicle in the "needs data" queue.
+    note: Note
+    value_help: 'As the source printed it — "910 MM", "50,4 V", "13:50", "90 - 265 V".'
+status:
+    draft: Draft
+    published: Published
+    removed: Removed
+
+moderation:
+    eyebrow: Moderation
+    title: Moderation
+    intro: >-
+        Every edit is live the moment it is saved. This is the other half of
+        that: undo it, and stop whoever wrote it.
+    reports: Reports
+    open_reports: Open reports
+    no_reports: Nothing reported.
+    recent: Recent
+    recent_changes: Recent changes
+    actions: Actions
+    undo: Undo
+    restore: Restore this
+    revert_all: Revert everything by this account
+    block: Block
+    unblock: Unblock
+    resolve: Resolve
+    report: Report
+    reason: Why?
+    reported: Reported. A moderator will look at it.
+    rolled_back: Restored. The edit it replaced is still in the history.
+    reverted: Reverted and blocked.
+    reverted_title: Reverted
+    reverted_body: '%count% pages restored, and %name% is blocked. Their authorship stays attributed in every revision they wrote.'
+    back: Back to moderation
+    rename: Rename
+    rename_note: The old address keeps answering 301 for good, and the freed slug is never given to anything else.
+    bad_slug: That is not a usable slug.
+    slug_taken: That slug already belongs to another vehicle, or used to.

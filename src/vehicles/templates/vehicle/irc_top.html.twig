@@ -1,0 +1,861 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    {% if app.request.locale == 'uk' %}
+        Рейтинг мотоциклів для Enduro (Tier List) — IRC Tire Guy — 66ton99.org.ua
+    {% else %}
+        The Ultimate Enduro Tier List — IRC Tire Guy — 66ton99.org.ua
+    {% endif %}
+{% endblock %}
+
+{% block description %}
+    {% if app.request.locale == 'uk' %}
+        Повний двомовний рейтинг понад 40 ендуро-мотоциклів від Річа Ларсена (IRC Tire Guy) за матеріалами The ULTIMATE Enduro Tier List.
+    {% else %}
+        Comprehensive bilingual tier list ranking 40+ hard enduro dirt bikes by Rich Larsen (The IRC Tire Guy).
+    {% endif %}
+{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li aria-current="page">IRC Enduro Tier List</li>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        :root {
+            --tier-s: #f59e0b;
+            --tier-s-glow: rgba(245, 158, 11, 0.25);
+            --tier-a: #10b981;
+            --tier-a-glow: rgba(16, 185, 129, 0.25);
+            --tier-b: #3b82f6;
+            --tier-b-glow: rgba(59, 130, 246, 0.25);
+            --tier-c: #f97316;
+            --tier-c-glow: rgba(249, 115, 22, 0.25);
+            --tier-d: #ef4444;
+            --tier-d-glow: rgba(239, 68, 68, 0.25);
+            --accent-orange: #ff5500;
+        }
+
+        .irc-hero {
+            padding: 2rem 0 1.5rem;
+            text-align: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .irc-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 85, 0, 0.12);
+            border: 1px solid rgba(255, 85, 0, 0.35);
+            color: #ff7733;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
+
+        .irc-hero h1 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 900;
+            line-height: 1.15;
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+
+        .irc-hero h1 span.accent {
+            background: linear-gradient(135deg, #ff6600, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .irc-hero p.subtitle {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            line-height: 1.6;
+            margin-bottom: 1.75rem;
+        }
+
+        /* Insights grid */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            text-align: left;
+        }
+
+        .insight-card {
+            background: #151d2a;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .insight-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-orange);
+        }
+
+        .insight-card h3 {
+            font-size: 0.95rem;
+            color: #fff;
+            margin-bottom: 0.4rem;
+        }
+
+        .insight-card p {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        /* Controls */
+        .irc-controls {
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .irc-search-wrap {
+            flex: 1 1 280px;
+            position: relative;
+        }
+
+        .irc-search-input {
+            width: 100%;
+            background: #0b0f19;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 0.65rem 1rem 0.65rem 2.4rem;
+            color: white;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .irc-search-input:focus {
+            border-color: var(--accent-orange);
+        }
+
+        .irc-search-icon {
+            position: absolute;
+            left: 0.8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            pointer-events: none;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-right: 0.25rem;
+        }
+
+        .filter-btn {
+            background: #1f2937;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 0.35rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .filter-btn:hover {
+            background: #334155;
+            color: white;
+        }
+
+        .filter-btn.active {
+            background: white;
+            color: black;
+            border-color: white;
+            font-weight: 700;
+        }
+
+        .filter-btn[data-tier="S"].active { background: var(--tier-s); color: #000; }
+        .filter-btn[data-tier="A"].active { background: var(--tier-a); color: #000; }
+        .filter-btn[data-tier="B"].active { background: var(--tier-b); color: #fff; }
+        .filter-btn[data-tier="C"].active { background: var(--tier-c); color: #fff; }
+        .filter-btn[data-tier="D"].active { background: var(--tier-d); color: #fff; }
+
+        /* Stats Row */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-card .val {
+            font-size: 1.7rem;
+            font-weight: 900;
+            line-height: 1.1;
+        }
+
+        .stat-card .lbl {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 0.25rem;
+        }
+
+        /* Tier sections */
+        .tier-block {
+            margin-bottom: 3rem;
+        }
+
+        .tier-title-bar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 2px solid;
+        }
+
+        .tier-title-bar.tier-s { border-color: var(--tier-s); }
+        .tier-title-bar.tier-a { border-color: var(--tier-a); }
+        .tier-title-bar.tier-b { border-color: var(--tier-b); }
+        .tier-title-bar.tier-c { border-color: var(--tier-c); }
+        .tier-title-bar.tier-d { border-color: var(--tier-d); }
+
+        .tier-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            font-weight: 900;
+        }
+
+        .tier-s .tier-icon { background: var(--tier-s); color: #000; box-shadow: 0 0 16px var(--tier-s-glow); }
+        .tier-a .tier-icon { background: var(--tier-a); color: #000; box-shadow: 0 0 16px var(--tier-a-glow); }
+        .tier-b .tier-icon { background: var(--tier-b); color: #fff; box-shadow: 0 0 16px var(--tier-b-glow); }
+        .tier-c .tier-icon { background: var(--tier-c); color: #fff; box-shadow: 0 0 16px var(--tier-c-glow); }
+        .tier-d .tier-icon { background: var(--tier-d); color: #fff; box-shadow: 0 0 16px var(--tier-d-glow); }
+
+        .tier-info { flex: 1; }
+        .tier-info h2 { font-size: 1.35rem; color: #fff; margin: 0 0 0.2rem; }
+        .tier-info p { font-size: 0.88rem; color: #94a3b8; margin: 0; }
+        .tier-badge-count {
+            background: #1f2937;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.25rem 0.65rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Bike cards */
+        .bikes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 600px) {
+            .bikes-grid { grid-template-columns: 1fr; }
+        }
+
+        .card-bike {
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .card-bike:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .card-brand {
+            font-size: 0.75rem;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin: 0.25rem 0 0.65rem;
+        }
+
+        .card-name {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.3;
+            margin: 0;
+        }
+
+        .pill-tier {
+            font-size: 0.8rem;
+            font-weight: 900;
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .pill-tier.S { background: var(--tier-s); color: #000; }
+        .pill-tier.A { background: var(--tier-a); color: #000; }
+        .pill-tier.B { background: var(--tier-b); color: #fff; }
+        .pill-tier.C { background: var(--tier-c); color: #fff; }
+        .pill-tier.D { background: var(--tier-d); color: #fff; }
+
+        .tags-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .tag-pill {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            background: #1e293b;
+            color: #94a3b8;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .tag-pill.clutch-diaphragm {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .tag-pill.clutch-spring {
+            background: rgba(249, 115, 22, 0.15);
+            color: #fb923c;
+            border-color: rgba(249, 115, 22, 0.3);
+        }
+
+        .tag-pill.clutch-none {
+            background: rgba(168, 85, 247, 0.15);
+            color: #c084fc;
+            border-color: rgba(168, 85, 247, 0.3);
+        }
+
+        .card-summary {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 0.65rem;
+            line-height: 1.4;
+        }
+
+        .card-analysis {
+            font-size: 0.84rem;
+            color: #94a3b8;
+            line-height: 1.5;
+            margin-bottom: 0.85rem;
+        }
+
+        .pros-cons {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            margin-bottom: 0.85rem;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .pro { color: #6ee7b7; display: flex; gap: 0.35rem; }
+        .con { color: #fca5a5; display: flex; gap: 0.35rem; }
+
+        .card-upgrade {
+            background: rgba(255, 85, 0, 0.08);
+            border: 1px dashed rgba(255, 85, 0, 0.3);
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.8rem;
+            color: #fed7aa;
+            margin-bottom: 1rem;
+        }
+
+        .card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 0.75rem;
+            margin-top: auto;
+        }
+
+        .ts-time {
+            font-size: 0.78rem;
+            font-family: monospace;
+            color: #64748b;
+        }
+
+        .btn-yt {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            padding: 0.3rem 0.65rem;
+            border-radius: 5px;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+
+        .btn-yt:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* Video embed */
+        .irc-video-box {
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 3.5rem;
+        }
+
+        .irc-audio-hint {
+            background: rgba(30, 58, 138, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            border-radius: 8px;
+            padding: 0.85rem 1.25rem;
+            max-width: 860px;
+            margin: 1.25rem auto;
+            text-align: left;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .irc-audio-hint-icon {
+            font-size: 1.35rem;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+
+        .irc-audio-hint strong {
+            color: #93c5fd;
+        }
+
+        .irc-audio-hint kbd {
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 4px;
+            padding: 0.1rem 0.4rem;
+            font-family: inherit;
+            font-size: 0.82rem;
+            color: #f8fafc;
+        }
+
+        .irc-video-frame {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            max-width: 860px;
+            margin: 1.25rem auto 0;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .irc-video-frame iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+    <div class="irc-hero">
+        <div class="irc-badge-pill">
+            <span>🏁 Rich Larsen • The IRC Tire Guy</span>
+        </div>
+        <h1 id="hero-title">
+            {% if app.request.locale == 'uk' %}
+                Рейтинг мотоциклів для <span class="accent">Enduro</span>
+            {% else %}
+                The Ultimate <span class="accent">Enduro</span> Tier List
+            {% endif %}
+        </h1>
+        <p class="subtitle" id="hero-subtitle">
+            {% if app.request.locale == 'uk' %}
+                Аналіз понад 40 хард-ендуро байків за результатами 10+ років тренерської практики Enduro Essentials Clinics. Ключові фактори: витривалість діафрагмового зчеплення, низова тяга (lugability) та схильність до перегріву.
+            {% else %}
+                Analysis of 40+ hard enduro machines grounded in 10+ years of Enduro Essentials clinics. Evaluated by clutch longevity, tractor low-end lugability, and overheating resistance.
+            {% endif %}
+        </p>
+
+        <!-- Insights -->
+        <div class="insights-grid">
+            <div class="insight-card">
+                <h3 id="ins-1-title">{% if app.request.locale == 'uk' %}⚙️ Фактор #1: Зчеплення DDS{% else %}⚙️ Factor #1: DDS Diaphragm Clutch{% endif %}</h3>
+                <p id="ins-1-desc">
+                    {% if app.request.locale == 'uk' %}
+                        Діафрагмове зчеплення (Belleville) не веде диски й витримує години повільного буксування на камінні. Звичайні 6-пружинні кросові зчеплення починають верещати за 5 хвилин.
+                    {% else %}
+                        Diaphragm clutches resist fade and won't warp drive plates during slow trials maneuvers. Traditional 6-spring clutches chirp and fade within 5 minutes.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="insight-card">
+                <h3 id="ins-2-title">{% if app.request.locale == 'uk' %}🚜 Фактор #2: Lugability (Тяга на низах){% else %}🚜 Factor #2: Low-End Lugability{% endif %}</h3>
+                <p id="ins-2-desc">
+                    {% if app.request.locale == 'uk' %}
+                        Здатність повзти на мінімальних обертах без заглухання (anti-stall). Кросові 4T і старі 2T мотокросери глухнуть у камінні (flame out) і вимагають постійної перегазовки.
+                    {% else %}
+                        The capacity to crawl at idle RPMs over boulders without flame-outs. Motocross 4Ts stall frequently and demand frantic throttle revving.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="insight-card">
+                <h3 id="ins-3-title">{% if app.request.locale == 'uk' %}⚖️ Фактор #3: Вага та охолодження{% else %}⚖️ Factor #3: Weight & Cooling{% endif %}</h3>
+                <p id="ins-3-desc">
+                    {% if app.request.locale == 'uk' %}
+                        Важкі подвійного призначення (CRF300L) та тур-ендуро (Adventure) важать 140–200+ кг: їхні зчеплення димлять за кілька хвилин підйому, а мотори закипають.
+                    {% else %}
+                        Heavy 300cc Dual-Sports and Adventure tourers (140-200+ kg) smoke their clutches on steep single-track inclines and boil over rapidly.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="irc-controls">
+        <div class="irc-search-wrap">
+            <svg class="irc-search-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="irc-search" class="irc-search-input" placeholder="{% if app.request.locale == 'uk' %}Пошук моделі, бренду (напр. KTM, Beta, Sherco, зчеплення)...{% else %}Search model, brand (e.g. KTM, Beta, Sherco, clutch)...{% endif %}" oninput="applyIrcFilters()">
+        </div>
+
+        <div class="filter-group">
+            <span class="filter-label">{% if app.request.locale == 'uk' %}Рівень:{% else %}Tier:{% endif %}</span>
+            <button class="filter-btn active" data-tier="ALL" onclick="setIrcTier('ALL')">All</button>
+            <button class="filter-btn" data-tier="S" onclick="setIrcTier('S')">S-Tier</button>
+            <button class="filter-btn" data-tier="A" onclick="setIrcTier('A')">A-Tier</button>
+            <button class="filter-btn" data-tier="B" onclick="setIrcTier('B')">B-Tier</button>
+            <button class="filter-btn" data-tier="C" onclick="setIrcTier('C')">C-Tier</button>
+            <button class="filter-btn" data-tier="D" onclick="setIrcTier('D')">D-Tier</button>
+        </div>
+
+        <div class="filter-group">
+            <span class="filter-label">{% if app.request.locale == 'uk' %}Мотор:{% else %}Engine:{% endif %}</span>
+            <button class="filter-btn active" data-engine="ALL" onclick="setIrcEngine('ALL')">All</button>
+            <button class="filter-btn" data-engine="2T" onclick="setIrcEngine('2T')">2T</button>
+            <button class="filter-btn" data-engine="4T" onclick="setIrcEngine('4T')">4T</button>
+            <button class="filter-btn" data-engine="Electric" onclick="setIrcEngine('Electric')">⚡ Electric</button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="val" style="color: var(--tier-s);">2</span>
+            <span class="lbl">{% if app.request.locale == 'uk' %}S-Tier Еталони{% else %}S-Tier Benchmarks{% endif %}</span>
+        </div>
+        <div class="stat-card">
+            <span class="val" style="color: var(--tier-a);">9</span>
+            <span class="lbl">{% if app.request.locale == 'uk' %}A-Tier Топ вибір{% else %}A-Tier Weapons{% endif %}</span>
+        </div>
+        <div class="stat-card">
+            <span class="val" style="color: var(--tier-b);">13</span>
+            <span class="lbl">{% if app.request.locale == 'uk' %}B-Tier Солідні бійці{% else %}B-Tier Contenders{% endif %}</span>
+        </div>
+        <div class="stat-card">
+            <span class="val" style="color: var(--tier-c);">6</span>
+            <span class="lbl">{% if app.request.locale == 'uk' %}C-Tier Компромісні{% else %}C-Tier Compromised{% endif %}</span>
+        </div>
+        <div class="stat-card">
+            <span class="val" style="color: var(--tier-d);">3</span>
+            <span class="lbl">{% if app.request.locale == 'uk' %}D-Tier Не для хард{% else %}D-Tier Non-Enduro{% endif %}</span>
+        </div>
+    </div>
+
+    <!-- Tier S -->
+    <section class="tier-block" id="block-tier-S">
+        <div class="tier-title-bar tier-s">
+            <div class="tier-icon">S</div>
+            <div class="tier-info">
+                <h2>{% if app.request.locale == 'uk' %}S-Tier — Абсолютні еталони для Hard Enduro{% else %}S-Tier — The Undisputed Benchmarks for Hard Enduro{% endif %}</h2>
+                <p>{% if app.request.locale == 'uk' %}Неперевершене діафрагмове зчеплення, феноменальна низова тяга, готовність до найскладніших змагань прямо з коробки.{% else %}Indestructible diaphragm clutch, immense low-end lugability, race-ready out of the crate.{% endif %}</p>
+            </div>
+            <span class="tier-badge-count" id="count-S">2 {% if app.request.locale == 'uk' %}мод.{% else %}models{% endif %}</span>
+        </div>
+        <div class="bikes-grid" id="grid-S"></div>
+    </section>
+
+    <!-- Tier A -->
+    <section class="tier-block" id="block-tier-A">
+        <div class="tier-title-bar tier-a">
+            <div class="tier-icon">A</div>
+            <div class="tier-info">
+                <h2>{% if app.request.locale == 'uk' %}A-Tier — Видатні машини для важкого бездоріжжя{% else %}A-Tier — Highly Capable Hard Enduro Weapons{% endif %}</h2>
+                <p>{% if app.request.locale == 'uk' %}Чудові результати, надійне шасі та тяга. Більшість мають діафрагмові зчеплення або можуть легко стати S-Tier після тюнінгу.{% else %}Exceptional tractor pull and balanced chassis. Most feature diaphragm clutches or sit one upgrade away from S-tier.{% endif %}</p>
+            </div>
+            <span class="tier-badge-count" id="count-A">9 {% if app.request.locale == 'uk' %}мод.{% else %}models{% endif %}</span>
+        </div>
+        <div class="bikes-grid" id="grid-A"></div>
+    </section>
+
+    <!-- Tier B -->
+    <section class="tier-block" id="block-tier-B">
+        <div class="tier-title-bar tier-b">
+            <div class="tier-icon">B</div>
+            <div class="tier-info">
+                <h2>{% if app.request.locale == 'uk' %}B-Tier — Надійні та швидкі, але з компромісами{% else %}B-Tier — Solid Cross-Country & Trail Performers{% endif %}</h2>
+                <p>{% if app.request.locale == 'uk' %}Гарні для швидкісних лісових перегонів. Проте 6-пружинні зчеплення, різкі кросові мотори або вага вимагають більше зусиль.{% else %}Great in flowing woods. Traditional 6-spring clutches, aggressive MX power delivery, or weight demand more stamina.{% endif %}</p>
+            </div>
+            <span class="tier-badge-count" id="count-B">13 {% if app.request.locale == 'uk' %}мод.{% else %}models{% endif %}</span>
+        </div>
+        <div class="bikes-grid" id="grid-B"></div>
+    </section>
+
+    <!-- Tier C -->
+    <section class="tier-block" id="block-tier-C">
+        <div class="tier-title-bar tier-c">
+            <div class="tier-icon">C</div>
+            <div class="tier-info">
+                <h2>{% if app.request.locale == 'uk' %}C-Tier — Складні для хард-ендуро та застарілі{% else %}C-Tier — Challenging for Technical Enduro / Aging{% endif %}</h2>
+                <p>{% if app.request.locale == 'uk' %}Кросові моделі або старіші платформи: брак низової тяги, перегрів зчеплення або архаїчна важка ходова частина.{% else %}Motocross roots or older eras: lack of low-end chug, rapid clutch fade, or antiquated chassis geometry.{% endif %}</p>
+            </div>
+            <span class="tier-badge-count" id="count-C">6 {% if app.request.locale == 'uk' %}мод.{% else %}models{% endif %}</span>
+        </div>
+        <div class="bikes-grid" id="grid-C"></div>
+    </section>
+
+    <!-- Tier D -->
+    <section class="tier-block" id="block-tier-D">
+        <div class="tier-title-bar tier-d">
+            <div class="tier-icon">D</div>
+            <div class="tier-info">
+                <h2>{% if app.request.locale == 'uk' %}D-Tier — Не підходять для технічного хард-ендуро{% else %}D-Tier — Fundamentally Ill-Suited for Technical Enduro{% endif %}</h2>
+                <p>{% if app.request.locale == 'uk' %}Важкі дуал-спорти, тур-ендуро та техніка до 2005 року. Зчеплення димить на підйомах, високий ризик перегріву та падінь.{% else %}Heavy dual-sports, adventure bikes, and pre-2005 relics. Clutches smoke and fry on steep inclines, high injury risks.{% endif %}</p>
+            </div>
+            <span class="tier-badge-count" id="count-D">3 {% if app.request.locale == 'uk' %}мод.{% else %}models{% endif %}</span>
+        </div>
+        <div class="bikes-grid" id="grid-D"></div>
+    </section>
+
+    <div id="irc-no-results" style="display: none; text-align: center; padding: 3rem 1rem; color: #94a3b8;">
+        <p>{% if app.request.locale == 'uk' %}Мотоциклів за обраними критеріями не знайдено.{% else %}No motorcycles found matching your filter criteria.{% endif %}</p>
+    </div>
+
+    <!-- Video -->
+    <div class="irc-video-box">
+        <h2 style="color: #fff; font-size: 1.6rem; margin-bottom: 0.5rem;">
+            {% if app.request.locale == 'uk' %}Оригінальне відео: The ULTIMATE Enduro Tier List{% else %}Original Video: The ULTIMATE Enduro Tier List{% endif %}
+        </h2>
+        <p style="color: #94a3b8; font-size: 0.95rem; margin: 0 auto; max-width: 650px;">
+            {% if app.request.locale == 'uk' %}Дивіться повний 37-хвилинний відеорозбір від Річа Ларсена (The IRC Tire Guy) з реальними кадрами тестування кожного байка.{% else %}Watch the full 37-minute video breakdown by Rich Larsen (The IRC Tire Guy) featuring on-track testing of each machine.{% endif %}
+        </p>
+
+        <div class="irc-audio-hint">
+            <span class="irc-audio-hint-icon">💡</span>
+            <div>
+                {% if app.request.locale == 'uk' %}
+                    <strong>Звукова доріжка та дубляж:</strong> Відео містить українську та англійську аудіодоріжки. Якщо YouTube автоматично не увімкнув українську мову: у плеєрі натисніть на шестерню <kbd>⚙️ Налаштування</kbd> → <kbd>Звукова доріжка</kbd> → виберіть <em>Українська</em> (або <em>Оригінальна англійська</em>).
+                {% else %}
+                    <strong>Audio Track Switcher:</strong> This video features multiple audio tracks. If YouTube does not pick your preferred audio track automatically: in the player, click <kbd>⚙️ Settings</kbd> → <kbd>Audio track</kbd> → choose <em>English (original)</em> or <em>Ukrainian dub</em>.
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="irc-video-frame">
+            <iframe id="irc-yt-iframe" src="https://www.youtube.com/embed/yzFRHV1r8vc?enablejsapi=1&hl={{ app.request.locale }}&cc_lang_pref={{ app.request.locale }}" title="The ULTIMATE Enduro Tier List!" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        const BIKES_DATA = [{"id": "ktm-group-2t-modern", "tier": "S", "brand": "KTM / Husqvarna / GASGAS", "name": {"uk": "KTM, Husqvarna & GASGAS 250/300 XC-W / TE / EC (2021+)", "en": "KTM, Husqvarna & GASGAS 250/300 XC-W / TE / EC (2021+)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "TPI / TBI (EFI)", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове DDS (Damped Diaphragm Steel)", "en": "DDS Diaphragm Clutch"}, "timestamp_sec": 363, "timestamp_str": "6:03", "summary": {"uk": "Золотий стандарт сучасного хард-ендуро. Перший беззаперечний S-Tier у рейтингу.", "en": "The definitive modern hard enduro gold standard. The first undisputed S-Tier on the list."}, "analysis": {"uk": "Річ називає цю платформу еталоном, з яким порівнюють усі інші мотоцикли. Неймовірна тяга на найнижчих обертах (lugability), неперевершене діафрагмове зчеплення DDS, яке витримує багатогодинні повільні тріальні навантаження без перегріву, легке шасі та величезний вибір тюнінгу.", "en": "Rich regards this platform as the industry benchmark against which all others are measured. Phenomenal low-end lugability, unmatched DDS diaphragm clutch that tolerates hours of slow technical clutch abuse without fading, lightweight chassis, and endless aftermarket support."}, "pros": {"uk": "Неперевершене зчеплення DDS, феноменальна низова тяга, мала вага, PDS / лінк", "en": "Unmatched DDS diaphragm clutch, phenomenal low-end tractor power, lightweight, PDS/linkage"}, "cons": {"uk": "Висока ціна нових моделей, складність перших систем TPI", "en": "Premium price tag, initial learning curve with early TPI systems"}, "upgrade_tip": {"uk": "Встановлення захисту радіаторів, вентилятора охолодження та налаштування карт TBI.", "en": "Add radiator guards, auxiliary cooling fan, and optimal TBI fuel map tuning."}}, {"id": "beta-2t-modern", "tier": "S", "brand": "Beta", "name": {"uk": "Beta 250 & 300 RR / Race Edition (2022+)", "en": "Beta 250 & 300 RR / Race Edition (2022+)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "Keihin PWK (Carb) / Dual Spark", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове (з 2022 року)", "en": "Diaphragm Clutch (2022+)"}, "timestamp_sec": 1613, "timestamp_str": "26:53", "summary": {"uk": "Найкращий карбюраторний хард-ендуро з підвіскою KYB та діафрагмовим зчепленням.", "en": "The premier carbureted hard enduro machine with KYB suspension and diaphragm clutch."}, "analysis": {"uk": "Річ підкреслює, що після впровадження діафрагмового зчеплення у 2022 році Beta 300 стала повноцінним S-Tier. Лінійний, плавний характер низової тяги, карбюратор Keihin дуже легко жиклювати (наприклад, з голкою Suzuki NECJ). На Race Edition стоїть топова підвіска KYB. Мотоцикл готовий перемагати прямо з коробки.", "en": "Rich stresses that the introduction of the diaphragm clutch in 2022 solidified Beta 300 in the S-tier. Incredibly linear and tractable bottom-end, easily tunable Keihin carburetor (runs great with a Suzuki needle), and superb KYB suspension on Race Editions. Ready to ride out of the crate."}, "pros": {"uk": "Діафрагмове зчеплення, плавна тракторна тяга, підвіска KYB, простота карбюратора", "en": "Diaphragm clutch, smooth tractor torque, plush KYB suspension, carb simplicity"}, "cons": {"uk": "Базові версії RR мають підвіску Sachs (поступається KYB), немає автодозування мастила на Race", "en": "Standard RR Sachs suspension can be inconsistent compared to KYB, premix required on Race"}, "upgrade_tip": {"uk": "Обирати версію Race Edition з вилкою KYB або доопрацювати підвіску Sachs; правильне жиклювання.", "en": "Opt for the KYB-equipped Race Edition or re-valve Sachs; fine-tune jetting needle."}}, {"id": "ktm-group-2t-2013-2018", "tier": "A", "brand": "KTM / Husqvarna", "name": {"uk": "KTM 250/300 XC-W & Husqvarna TE (2013–2018)", "en": "KTM 250/300 XC-W & Husqvarna TE (2013–2018)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "Carburetor (Keihin / Mikuni)", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове DDS (з 2013 року)", "en": "DDS Diaphragm Clutch (since 2013)"}, "timestamp_sec": 296, "timestamp_str": "4:56", "summary": {"uk": "Культове карбюраторне покоління з першим діафрагмовим зчепленням DDS.", "en": "Iconic carbureted generation that introduced the bulletproof DDS diaphragm clutch."}, "analysis": {"uk": "Переломне покоління в історії ендуро. Саме в 2013 році KTM запровадив сталевий кошик і діафрагмову пружину DDS. Нова рама, відмінна ергономіка і виняткова живучість роблять ці мотоцикли чудовим вибором на вторинному ринку.", "en": "A monumental leap in enduro history. 2013 debuted the DDS diaphragm clutch and revised chassis. Reliable, easy to maintain, and still capable of conquering extreme hard enduro courses today."}, "pros": {"uk": "Діафрагмове зчеплення DDS, висока надійність, доступні запчастини", "en": "DDS diaphragm clutch, exceptional longevity, widespread parts availability"}, "cons": {"uk": "До 2017 року не було балансирного валу (відчутні вібрації), старіші карбюратори Mikuni на 2017-18", "en": "Vibrations on pre-2017 engines (no counterbalancer), finicky 2017-18 Mikuni carbs"}, "upgrade_tip": {"uk": "Заміна карбюратора Mikuni TMX на Keihin або SmartCarb/Lectron; обслуговування стартера Bendix.", "en": "Swap finicky Mikuni for Keihin or SmartCarb/Lectron; reinforce Bendix starter."}}, {"id": "ktm-group-xc-modern", "tier": "A", "brand": "KTM / Husqvarna / GASGAS", "name": {"uk": "KTM, Husqvarna & GASGAS 250/300 XC / TX / EX (2021+)", "en": "KTM, Husqvarna & GASGAS 250/300 XC / TX / EX (2021+)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "TPI / TBI (EFI)", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове DDS", "en": "DDS Diaphragm Clutch"}, "timestamp_sec": 1138, "timestamp_str": "18:58", "summary": {"uk": "Швидкісні крос-кантрі версії з лінковою підвіскою та зближеними передачами.", "en": "Cross-country performance models featuring linkage rear suspension and closer-ratio gearbox."}, "analysis": {"uk": "XC-версії фантастичні для швидкої їзди, стрибків і відкритих трейлів. Але для надповільного технічного хард-ендуро (кам'яні секції, високі колоди) PDS-підвіска моделі XC-W та ширший ряд коробки передач мають перевагу, тому XC отримує заслужений A-Tier.", "en": "XC models excel in fast flowing trails, hare scrambles, and high-speed sections. In ultra-slow trials-style hard enduro, the XC-W's PDS rear suspension and wide-ratio gearing offer slightly better clearance and compliance."}, "pros": {"uk": "Універсальність, стабільність на високій швидкості, чудова підвіска", "en": "High-speed stability, incredible versatility, linkage rear shock performance"}, "cons": {"uk": "Лінковий важіль чіпляє каміння/колоди, жорсткіші заводські налаштування", "en": "Linkage hangs lower on logs/rocks, stiffer suspension valving for slow technical riding"}, "upgrade_tip": {"uk": "Встановити захист лінка (link guard) та пом'якшити гідравліку стиснення.", "en": "Install a linkage skid plate guard and soften low-speed compression clickers."}}, {"id": "rieju-300-modern", "tier": "A", "brand": "Rieju", "name": {"uk": "Rieju 300 MR Pro / Racing (2021+)", "en": "Rieju 300 MR Pro / Racing (2021+)"}, "engine_type": "2T", "displacement": "300cc", "fuel_system": "Keihin PWK / TBI", "clutch_type": "mixed", "clutch_name": {"uk": "6-пружинне (карб) / Діафрагмове (TBI)", "en": "6-Spring (Carb) / Diaphragm (TBI)"}, "timestamp_sec": 433, "timestamp_str": "7:13", "summary": {"uk": "Іспанський боєць на платформі GasGas з однією з найкомфортніших рам.", "en": "Spanish weapon born from GasGas tooling, featuring one of the most compliant frames."}, "analysis": {"uk": "Коли GasGas перейшов до KTM, іспанці з Rieju викупили креслення й продовжили виробництво 300-ки. Річ зазначає, що рама Rieju надзвичайно зручна та м'яка (навіть приємніша за нові рами KTM 24-25). Підвіска KYB відмінна. На карбюраторних моделях стоїть 6-пружинне зчеплення (живе довго, але не DDS), а нові TBI версії отримали діафрагму.", "en": "When GasGas was acquired by Pierer Mobility, Rieju bought the legacy platform. Rich highlights the frame's sublime flex and rider comfort (preferred over early 24/25 KTM frames). Equipped with KYB suspension. Older models use a durable 6-spring clutch; newer TBI editions adopt diaphragm clutches."}, "pros": {"uk": "Неймовірно комфортна гнучка рама, компоненти KYB, перевірений двигун", "en": "Extremely compliant chassis, factory KYB suspension, proven reliable engine"}, "cons": {"uk": "Карбюраторна версія має 6-пружинне зчеплення, картографія ранніх TBI потребує доопрацювання", "en": "6-spring clutch on carbureted trims, early TBI electronic mapping needs refinement"}, "upgrade_tip": {"uk": "Для карбюраторних моделей — посилені диски зчеплення або комплект діафрагмового зчеплення.", "en": "Upgrade friction plates on carb models or convert to an aftermarket diaphragm assembly."}}, {"id": "sherco-2t-modern", "tier": "A", "brand": "Sherco", "name": {"uk": "Sherco 250 & 300 SE Factory (2025+)", "en": "Sherco 250 & 300 SE Factory (2025+)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "Keihin PWK 36", "clutch_type": "6-spring", "clutch_name": {"uk": "6-пружинне гідравлічне Brembo", "en": "6-Spring Hydraulic Brembo"}, "timestamp_sec": 525, "timestamp_str": "8:45", "summary": {"uk": "Можливо, найкращий низовий двигун у світі. За крок до S-Tier через зчеплення.", "en": "Arguably the best low-end engine in existence. Just one clutch upgrade away from S-Tier."}, "analysis": {"uk": "Sherco має дивовижний низовий крутний момент та електронний мощнісний клапан, що робить його улюбленцем світових хард-ендуро гонщиків (Маріо Роман, Вейд Янг). Модель 2025 року отримала вдосконалений кокпіт і підвіску KYB. Єдина причина, чому він не в S-Tier — 6-пружинне зчеплення. Встановлення тюнінгового діафрагмового зчеплення миттєво робить його 100% S-Tier!", "en": "Sherco boasts what is arguably the best low-end engine in hard enduro, paired with KYB suspension and an electronic power valve. The 2025 cockpit updates perfected the ergonomics. Held back from S-Tier solely by its 6-spring clutch. Dropping in an aftermarket diaphragm clutch instantly catapults it to S-tier!"}, "pros": {"uk": "Найкращий тяговитий низовий мотор, електронний клапан випуску, підвіска KYB", "en": "Peerless bottom-end tractability, electronic power valve, supreme KYB suspension"}, "cons": {"uk": "6-пружинне зчеплення схильне до втоми при затяжному буксуванні", "en": "Traditional 6-spring clutch fatigues faster during severe clutch-slipping drills"}, "upgrade_tip": {"uk": "Встановити aftermarket комплект діафрагмового зчеплення (наприклад, S3 або інший bolt-on).", "en": "Install a drop-in aftermarket diaphragm clutch kit to unlock true S-tier performance."}}, {"id": "ktm-group-4t-modern", "tier": "A", "brand": "KTM / Husqvarna / GASGAS", "name": {"uk": "KTM, Husqvarna & GASGAS 4-Strokes 250/350/450/500 (2021+)", "en": "KTM, Husqvarna & GASGAS 4-Strokes 250/350/450/500 (2021+)"}, "engine_type": "4T", "displacement": "250cc - 500cc", "fuel_system": "Keihin EFI", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове DDS", "en": "DDS Diaphragm Clutch"}, "timestamp_sec": 1211, "timestamp_str": "20:11", "summary": {"uk": "Плавна, контрольована 4-тактна тяга з легендарною витривалістю зчеплення DDS.", "en": "Ultra-smooth, controllable 4-stroke torque powered by the bulletproof DDS clutch."}, "analysis": {"uk": "Австрійські 4-тактники вражають своєю еластичністю. Річ відзначає навіть модель 500: незважаючи на величезний об'єм, вона неймовірно плавно тягне на низах і дозволяє їхати технічні колоди й каміння без заглухання, а діафрагмове зчеплення не підгорає.", "en": "Austrian 4-strokes impress with linear power delivery. Rich notes that even the big-bore 500 handles slow technical obstacles with ease, thanks to its linear throttle response and unyielding DDS diaphragm clutch."}, "pros": {"uk": "Надзвичайно плавна тяга, надійне зчеплення DDS, універсальність", "en": "Predictable tractable powerband, durable DDS clutch, great trail versatility"}, "cons": {"uk": "Важчі за 2-тактники, більша гіроскопічна інерція двигуна", "en": "Heavier than 2-strokes, noticeable rotational engine inertia in tight switchbacks"}, "upgrade_tip": {"uk": "Встановлення захисту двигуна, вентилятора та коротшої зірки на 450/500 для повільної їзди.", "en": "Fit a cooling fan, heavy-duty skid plate, and lower gearing for tight single-track."}}, {"id": "beta-4t-modern", "tier": "A", "brand": "Beta", "name": {"uk": "Beta 4-Strokes 350/390/430/480 (2022+)", "en": "Beta 4-Strokes 350/390/430/480 (2022+)"}, "engine_type": "4T", "displacement": "350cc - 480cc", "fuel_system": "Elldor EFI", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове (з 2022 року)", "en": "Diaphragm Clutch (2022+)"}, "timestamp_sec": 1258, "timestamp_str": "20:58", "summary": {"uk": "Еталонні 4-тактні ендуро з м'яким зчепленням та тяговитим характером (особливо 390).", "en": "Benchmark 4-stroke trail weapons with effortless clutch action and tractor torque (especially 390)."}, "analysis": {"uk": "Отримавши діафрагмове зчеплення у 2022 році, 4-тактні Beta зробили великий крок уперед. Важіль зчеплення став дуже легким, а зносостійкість у складних трейлах зросла в рази. Модель 390 вважається однією з найкращих для технічного ендуро.", "en": "The transition to a diaphragm clutch in 2022 elevated Beta 4-strokes into the A-tier. The lever pull became feather-light, and clutch durability soared during slow technical maneuvering. The 390 is celebrated for its perfect balance."}, "pros": {"uk": "Діафрагмове зчеплення, довгий хід поршня моделі 390 для тяги, низький центр ваги", "en": "Diaphragm clutch, long-stroke tractability on the 390, low center of gravity"}, "cons": {"uk": "Трохи більша маса порівняно з 2T, стандартні налаштування підвіски Sachs м'які", "en": "Heavier feel than 2T smokers, base Sachs suspension valving tends to be soft"}, "upgrade_tip": {"uk": "Обирати версію Race Edition з вилкою KYB або віддати Sachs на ревалвінг.", "en": "Choose the KYB Race Edition or send Sachs suspension for custom valving."}}, {"id": "triumph-ducati-enduro", "tier": "A", "brand": "Triumph & Ducati", "name": {"uk": "Triumph & Ducati Enduro (TF 250-X Enduro / Desmo450 Enduro)", "en": "Triumph & Ducati Enduro (TF 250-X Enduro / Desmo450 Enduro)"}, "engine_type": "4T", "displacement": "250cc / 450cc", "fuel_system": "Dell'Orto / Keihin EFI", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове заводське", "en": "Factory Diaphragm Clutch"}, "timestamp_sec": 1448, "timestamp_str": "24:08", "summary": {"uk": "Нові європейські претенденти: заводське діафрагмове зчеплення та чудова низова тяга.", "en": "Exciting European contenders: purpose-built with factory diaphragm clutches and strong torque."}, "analysis": {"uk": "Річ протестував ендуро-версії Triumph і Ducati та залишився приємно вражений. Замість того, щоб просто пом'якшити кросовий мотоцикл, виробники поставили діафрагмове зчеплення і налаштували чудову роботу на низьких обертах (lug).", "en": "Rich tested both Triumph and Ducati enduro iterations and came away thoroughly impressed. Rather than just detuning motocross bikes, both brands engineered proper low-end lugging and integrated durable diaphragm clutches."}, "pros": {"uk": "Заводське діафрагмове зчеплення, інноваційні шасі, преміум компоненти", "en": "Factory diaphragm clutch, cutting-edge chassis design, premium fit and finish"}, "cons": {"uk": "Нові платформи на ринку, невідома довгострокова витривалість в екстремальних умовах", "en": "New platforms with limited long-term endurance track records in extreme enduro"}, "upgrade_tip": {"uk": "Повний захист картера, кришок зчеплення та радіаторів.", "en": "Fit comprehensive skid plates, case savers, and bulletproof radiator cages."}}, {"id": "electric-motion-em", "tier": "A", "brand": "Electric Motion", "name": {"uk": "Electric Motion (EM Epure / Escape)", "en": "Electric Motion (EM Epure / Escape)"}, "engine_type": "Electric", "displacement": "Electric Motor", "fuel_system": "Lithium-Ion Battery", "clutch_type": "diaphragm", "clutch_name": {"uk": "Гідравлічне механічне зчеплення", "en": "Hydraulic Mechanical Clutch"}, "timestamp_sec": 2062, "timestamp_str": "34:22", "summary": {"uk": "Електробайк з повноцінним механічним зчепленням і коробкою передач для тріалу та ендуро.", "en": "Electric marvel featuring a genuine mechanical clutch and multi-speed transmission."}, "analysis": {"uk": "На відміну від більшості електробайків, Electric Motion має повноцінне зчеплення з важелем і маховиком. Це дозволяє навчати райдерів абсолютно всім канонічним технікам закидання коліс, стрибків і дозування тяги.", "en": "Unlike typical twist-and-go electrics, EM incorporates a physical hydraulic clutch and inertial flywheel. This allows instructors and riders to execute authentic trials and enduro clutch-popping techniques."}, "pros": {"uk": "Справжнє механічне зчеплення, безшумність, миттєва тяга, легкість контролю", "en": "Genuine mechanical clutch, silent operation, instantaneous torque, superb balance"}, "cons": {"uk": "Обмежений запас ходу батареї для тривалих гірських поїздок", "en": "Battery range limits extended all-day backcountry adventures"}, "upgrade_tip": {"uk": "Встановлення додаткового захисту батареї та м'якої гуми (gummy tire).", "en": "Equip with high-traction gummy tires and extra battery armor."}}, {"id": "beta-xtrainer-modern", "tier": "A", "brand": "Beta", "name": {"uk": "Beta Xtrainer 300 (2022+ з діафрагмою)", "en": "Beta Xtrainer 300 (2022+ Diaphragm)"}, "engine_type": "2T", "displacement": "300cc", "fuel_system": "Keihin PWK (Carb)", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове (з 2022 року)", "en": "Diaphragm Clutch (2022+)"}, "timestamp_sec": 0, "timestamp_str": "Pinned", "summary": {"uk": "Ідеальний навчальний снаряд з компактною геометрією та діафрагмовим зчепленням.", "en": "The quintessential technical training tool with compact chassis and diaphragm clutch."}, "analysis": {"uk": "У закріпленому коментарі Річ додав Xtrainer 300 з діафрагмовим зчепленням в A-Tier. Завдяки нижчому сідлу та м'якому мотору він неймовірно зручний для відпрацювання балансу та складних перешкод.", "en": "In his pinned comment, Rich placed the newer diaphragm-clutch Xtrainer 300 in A-tier. Its lower seat height and ultra-mellow torque make it unmatched for practicing balance and technical drills."}, "pros": {"uk": "Низьке сідло, надзвичайно плавна низова тяга, діафрагмове зчеплення", "en": "Lower standover height, ultra-linear bottom-end power, diaphragm clutch"}, "cons": {"uk": "Бюджетна підвіска пробивається на високих швидкостях і великих дропах", "en": "Shorter-travel budget suspension bottoms out during high-speed whoops and big hits"}, "upgrade_tip": {"uk": "Тюнінг картриджів вилки (Boano або Andreani) для агресивніших райдерів.", "en": "Upgrade front fork cartridges (Boano or Andreani) for aggressive riding."}}, {"id": "yamaha-yz250", "tier": "B", "brand": "Yamaha", "name": {"uk": "Yamaha YZ250 (2005+)", "en": "Yamaha YZ250 (2005+)"}, "engine_type": "2T", "displacement": "250cc", "fuel_system": "Keihin PWK 38", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове 6-пружинне", "en": "Cable-actuated 6-Spring"}, "timestamp_sec": 969, "timestamp_str": "16:09", "summary": {"uk": "Невмируща японська класика з підвіскою KYB SSS, але чистокровний кросач.", "en": "Indestructible Japanese legend with KYB SSS suspension, but rooted in motocross."}, "analysis": {"uk": "Двигун майже не змінювався з 1999 року, а алюмінієва рама з 2005. Підвіска KYB SSS — шедевр, але 6-пружинне зчеплення з тросовим приводом втомлюється на повільних ділянках, а мотор схильний до різкого підриву на середині.", "en": "The engine has remained virtually unchanged since 1999, housed in the 2005+ aluminum frame. While the KYB SSS suspension is legendary, the cable-operated 6-spring clutch fatigues in tight woods and the powerband hits abruptly."}, "pros": {"uk": "Легендарна надійність, найкраща підвіска KYB SSS, дешеві запчастини", "en": "Legendary durability, unmatched KYB SSS suspension, cheap and plentiful parts"}, "cons": {"uk": "Тросове зчеплення, немає електростартера, агресивний кросовий підрив", "en": "Cable clutch pull, kick-start only, aggressive mid-range hit, lacks low lug"}, "upgrade_tip": {"uk": "Встановити обважнювач маховика (flywheel weight), посилений кошик Hinson, гідропривід зчеплення Magura.", "en": "Add a heavy flywheel weight, Hinson billet clutch basket, and hydraulic clutch conversion."}}, {"id": "japanese-offroad-x", "tier": "B", "brand": "Yamaha / Kawasaki / Honda", "name": {"uk": "Японські моделі Cross-Country X & WR (YZ-X, YZ-FX, KX-X, CRF-RX, WR)", "en": "Japanese Off-Road X Models & WR (YZ-X, YZ-FX, KX-X, CRF-RX, WR)"}, "engine_type": "2T & 4T", "displacement": "250cc - 450cc", "fuel_system": "EFI / Carb", "clutch_type": "6-spring", "clutch_name": {"uk": "6-пружинне (тросове або гідравліка)", "en": "Traditional 6-Spring Clutch"}, "timestamp_sec": 1367, "timestamp_str": "22:47", "summary": {"uk": "Чудові швидкісні крос-кантрі ракети, але зчеплення не любить повільний тріал.", "en": "High-velocity cross-country racers, though traditional clutches suffer in slow crawling."}, "analysis": {"uk": "Моделі на зразок YZ250X, KX250X та CRF250RX створені для швидкісних лісових перегонів GNCC. Проте під час повільної технічної роботи зчепленням їхні 6-пружинні пакети дисків швидко перегріваються і зношуються.", "en": "Models like the YZ250X, KX250X, and CRF250RX dominate high-speed GNCC-style woods racing. However, during slow trials drills, their 6-spring clutch packs heat up and wear noticeably faster than European diaphragm designs."}, "pros": {"uk": "Японська якість, відмінна підвіска, швидкість та стабільність", "en": "Japanese build quality, stellar suspension damping, high-speed composure"}, "cons": {"uk": "Швидкий знос зчеплення при буксуванні, жорстка віддача для повільного ендуро", "en": "Accelerated clutch wear under heavy slipping, aggressive throttle hit in rock gardens"}, "upgrade_tip": {"uk": "Посилені диски зчеплення, обважнювач маховика, вентилятор радіатора.", "en": "Heavy-duty aftermarket friction plates, flywheel weights, and radiator fan kits."}}, {"id": "fantic-2t", "tier": "B", "brand": "Fantic", "name": {"uk": "Fantic 2-Strokes XE 250 / 300", "en": "Fantic 2-Strokes XE 250 / 300"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "Keihin EFI / Carb", "clutch_type": "6-spring", "clutch_name": {"uk": "6-пружинне гідравлічне", "en": "6-Spring Hydraulic"}, "timestamp_sec": 1559, "timestamp_str": "25:59", "summary": {"uk": "Італійська інкарнація Yamaha YZ з електростартером та ендуро-обвісом.", "en": "Italian styling meets Yamaha YZ heart, upgraded with electric start and enduro trim."}, "analysis": {"uk": "Fantic використовує мотор і шасі Yamaha, додаючи європейську ергономіку, впорскування або електростартер. Але 6-пружинне зчеплення під час навантажень так само починає вібрувати та шуміти (chirp).", "en": "Fantic packages Yamaha's bulletproof motor and aluminum frame with modern Italian aesthetics and electric start. Still, the underlying 6-spring clutch exhibits audible shuddering and chirping under intense clutch slipping."}, "pros": {"uk": "Надійність Yamaha, заводський електростартер, підвіска KYB", "en": "Proven Yamaha architecture, factory electric start, supreme KYB suspension"}, "cons": {"uk": "6-пружинне зчеплення видає характерний скрип при перегріві", "en": "6-spring clutch is prone to plate chirping and fade during prolonged friction drills"}, "upgrade_tip": {"uk": "Заміна пакету дисків на високоякісні сталеві та кевларові.", "en": "Upgrade clutch pack with premium heavy-duty friction and drive plates."}}, {"id": "sherco-4t-modern", "tier": "B", "brand": "Sherco", "name": {"uk": "Sherco 4-Strokes 250/300 SEF Factory (2025+)", "en": "Sherco 4-Strokes 250/300 SEF Factory (2025+)"}, "engine_type": "4T", "displacement": "250cc / 300cc", "fuel_system": "Synerject EFI", "clutch_type": "6-spring", "clutch_name": {"uk": "6-пружинне гідравлічне", "en": "6-Spring Hydraulic"}, "timestamp_sec": 878, "timestamp_str": "14:38", "summary": {"uk": "Дуже збалансовані європейські 4-тактники, стримані традиційним зчепленням.", "en": "Sweet-handling European 4-strokes, held back from A-Tier by traditional clutch design."}, "analysis": {"uk": "4-тактні моделі Sherco мають приголомшливу керованість і низову тягу, але залишаються на 6-пружинному зчепленні. Діафрагмове зчеплення одразу підняло б їх в A-Tier.", "en": "Sherco's small-displacement 4-strokes handle like a dream and track exceptionally well. However, reliance on a 6-spring clutch keeps them in B-tier; a diaphragm conversion would easily earn A-tier."}, "pros": {"uk": "Неймовірна маневреність, підвіска KYB, тяговитий характер 300-ки", "en": "Agile cornering, plush KYB suspension, versatile 300cc displacement power"}, "cons": {"uk": "6-пружинне зчеплення втомлюється швидше за австрійські DDS", "en": "6-spring clutch cannot match the thermal resilience of Austrian DDS units"}, "upgrade_tip": {"uk": "Встановити термостійкі диски зчеплення або комплект діафрагмового зчеплення.", "en": "Fit high-temp race clutch plates or drop-in diaphragm conversion kit."}}, {"id": "stark-varg", "tier": "B", "brand": "Stark", "name": {"uk": "Stark VARG (Electric Dirt Bike)", "en": "Stark VARG (Electric Dirt Bike)"}, "engine_type": "Electric", "displacement": "Carbon Sleeve Motor", "fuel_system": "6 kWh Battery (60/80 hp)", "clutch_type": "none", "clutch_name": {"uk": "Відсутнє (прямий електропривід)", "en": "None (Direct Electric Drive)"}, "timestamp_sec": 2011, "timestamp_str": "33:31", "summary": {"uk": "Неймовірна футуристична міць, але відсутність зчеплення ускладнює класичний тріал.", "en": "Monumental electric power, but absence of a mechanical clutch hinders trials maneuvers."}, "analysis": {"uk": "Stark VARG має фантастичну потужність (до 80 к.с.) і плавний дросель. Але в технічному ендуро зчеплення потрібне не для перемикання передач, а для вибухового закидання заднього колеса та подолання вертикальних сходинок. Його відсутність обмежує технічний арсенал.", "en": "The Stark VARG is an engineering marvel with instant adjustable torque. However, in technical hard enduro, the clutch is a weapon for building flywheel inertia and popping over tall ledges. Lacking a physical clutch prevents these techniques."}, "pros": {"uk": "Незрівнянна потужність, безшумність, регулювання гальмування двигуном, заднє гальмо на кермі", "en": "Unreal power delivery, whisper-quiet, customizable regen braking, hand rear brake"}, "cons": {"uk": "Немає механічного зчеплення для розкрутки маховика, запас ходу в піску/багнюці", "en": "No mechanical clutch pop for vertical ledges, battery drain in heavy mud/sand"}, "upgrade_tip": {"uk": "М'які налаштування віддачі потужності (20-35 к.с.) для кращого зачепу на слизькому камінні.", "en": "Program lower power modes (20-35 hp) with gentle throttle curves for rock crawling."}}, {"id": "ktm-150-beta-200", "tier": "B", "brand": "KTM / Husqvarna / Beta", "name": {"uk": "Легкі 2-тактники: KTM 150 XC-W & Beta 200 RR (2021+)", "en": "Lightweight 2-Strokes: KTM 150 XC-W & Beta 200 RR (2021+)"}, "engine_type": "2T", "displacement": "150cc / 200cc", "fuel_system": "TBI / Keihin Carb", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове / Гідравлічне", "en": "Diaphragm / Hydraulic"}, "timestamp_sec": 1950, "timestamp_str": "32:30", "summary": {"uk": "Перо в руках райдера, але малий об'єм вимагає більше обертів і зусиль на перешкодах.", "en": "Featherweight handling, but small bore demands precise momentum and higher RPMs."}, "analysis": {"uk": "150 і 200-кубові мотоцикли надзвичайно легкі та пробачають помилки у фізичній витривалості. Проте їм не вистачає того потужного низового моменту 300-ки, що змушує райдера більше крутити мотор і частіше користуватися зчепленням.", "en": "150cc and 200cc enduros feel like mountain bikes on single-track. However, they lack the effortless low-RPM chug of a 300, forcing the rider to maintain momentum and rely on higher revs when tackling steep steps."}, "pros": {"uk": "Неймовірна легкість підйому та маневрування, менше втомлює райдера", "en": "Featherweight flickability, minimal physical fatigue during long technical days"}, "cons": {"uk": "Брак низового крутного моменту для старту на слизьких кручах з місця", "en": "Limited bottom-end grunt when restarting from a dead stop on steep slick inclines"}, "upgrade_tip": {"uk": "Збільшена задня зірка (+2 або +3 зуби) та налаштування клапана випуску на ранній підрив.", "en": "Add 2-3 teeth to the rear sprocket and tune the power valve spring for low-end torque."}}, {"id": "gasgas-pre-ktm", "tier": "B", "brand": "GASGAS (Pre-KTM)", "name": {"uk": "GASGAS EC 300 (до 2020 року)", "en": "GASGAS EC 300 (Pre-KTM, 2018–2019)"}, "engine_type": "2T", "displacement": "300cc", "fuel_system": "Keihin PWK 38", "clutch_type": "hydraulic", "clutch_name": {"uk": "Гідравлічне Magura 6-пружинне", "en": "Magura Hydraulic 6-Spring"}, "timestamp_sec": 1886, "timestamp_str": "31:26", "summary": {"uk": "Оригінальні іспанські GasGas (серія Phoenix) з підвіскою KYB.", "en": "Original Spanish GasGas (Phoenix generation) with factory KYB suspension."}, "analysis": {"uk": "Моделі 2018-2019 років отримали чудову раму та підвіску KYB. Двигун має гарний низовий крутний момент, але старіші вузли та менша поширеність деталей утримують їх у B-Tier.", "en": "The 2018-2019 Phoenix redesign featured an outstanding chromoly frame and KYB suspension. Great low-end tractor feel, though older hardware and scarcer OEM parts keep it in B-tier."}, "pros": {"uk": "Підвіска KYB, тяговитий мотор, міцна рама", "en": "KYB suspension, torquey motor, robust steel frame"}, "cons": {"uk": "Складніше шукати оригінальні запчастини, стартер вимагає догляду", "en": "Spare parts sourcing can be challenging, electric starter needs regular TLC"}, "upgrade_tip": {"uk": "Запчастини ходової та двигуна взаємозамінні з сучасними Rieju MR300.", "en": "Most chassis and engine parts can be cross-referenced with modern Rieju MR300 spares."}}, {"id": "ktm-group-sx-modern", "tier": "B", "brand": "KTM / Husqvarna", "name": {"uk": "KTM 250/300 SX & Husqvarna TC (2021+)", "en": "KTM 250/300 SX & Husqvarna TC (2021+)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "TBI / Carb", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове DDS", "en": "DDS Diaphragm Clutch"}, "timestamp_sec": 1831, "timestamp_str": "30:31", "summary": {"uk": "Суперпотужні кросовики: мають зчеплення DDS, але надто різкі для повільної їзди.", "en": "Violently fast motocross 2-strokes: equipped with DDS clutch, but too peppy for trials."}, "analysis": {"uk": "Моделі SX мають чудове зчеплення DDS, але їхні мотори налаштовані на миттєвий підрив і високі оберти, а підвіска надто жорстка для каміння.", "en": "SX models benefit from the indestructible DDS diaphragm clutch, but their engine mapping and porting favor explosive mid-to-top power, making slow-speed crawl challenging."}, "pros": {"uk": "Діафрагмове зчеплення DDS, вибухова потужність, мінімальна вага", "en": "Bulletproof DDS clutch, blazing power-to-weight ratio, ultra-light chassis"}, "cons": {"uk": "Надто різкий відгук на газ, жорстка кросова підвіска, довга перша передача", "en": "Aggressive throttle surge, stiff motocross valving, tall first gear"}, "upgrade_tip": {"uk": "Встановити обважнювач маховика, більшу задню зірку та пом'якшити підвіску.", "en": "Fit a heavy flywheel weight, lower gearing, and re-valve suspension for woods compliance."}}, {"id": "beta-4t-pre2022", "tier": "B", "brand": "Beta", "name": {"uk": "Beta 4-Strokes 350/390/430/480 (до 2021 року)", "en": "Beta 4-Strokes 350/390/430/480 (Pre-2022)"}, "engine_type": "4T", "displacement": "350cc - 480cc", "fuel_system": "EFI", "clutch_type": "6-spring", "clutch_name": {"uk": "6-пружинне гідравлічне", "en": "6-Spring Hydraulic"}, "timestamp_sec": 1258, "timestamp_str": "20:58", "summary": {"uk": "Попереднє покоління 4-тактних Beta до впровадження діафрагми.", "en": "Pre-diaphragm generation of Beta 4-strokes with traditional spring clutches."}, "analysis": {"uk": "До 2022 року мали тугіший вижим важеля зчеплення та швидше перегрівалися під час інтенсивних вправ, хоча самі двигуни дуже тяговиті.", "en": "Prior to the 2022 diaphragm redesign, these models had heavier lever pull and accelerated clutch wear under tight woods slipping, despite great engine torque."}, "pros": {"uk": "Лінійний двигун, гарна керованість", "en": "Smooth tractable power, well-balanced chassis"}, "cons": {"uk": "Тугий важіль зчеплення, швидкий знос фрикціонів", "en": "Stiffer clutch lever pull, faster friction plate wear"}, "upgrade_tip": {"uk": "Можливість переобладнання на діафрагмове зчеплення від новіших моделей (retrofit).", "en": "Retrofit the 2022+ OEM diaphragm clutch assembly for modest cost."}}, {"id": "tm-racing-300", "tier": "B", "brand": "TM Racing", "name": {"uk": "TM Racing EN 300 2T & 4T (Carb / Fi)", "en": "TM Racing EN 300 2T & 4T (Carb / Fi)"}, "engine_type": "2T & 4T", "displacement": "300cc", "fuel_system": "Carb / EFI", "clutch_type": "6-spring", "clutch_name": {"uk": "6-пружинне гідравлічне", "en": "6-Spring Hydraulic"}, "timestamp_sec": 0, "timestamp_str": "Pinned", "summary": {"uk": "Елітна ручна збірка з Італії. Близький до A-Tier, але бракує діафрагми.", "en": "Boutique Italian handmade craftsmanship. Bordering on A-Tier, held back by clutch."}, "analysis": {"uk": "У закріпленому коментарі Річ додав 2-тактні та 4-тактні TM 300 у B-Tier (дуже близько до A-Tier). Феноменальні двигуни та алюмінієва рама, але відсутність діафрагмового зчеплення стримує від найвищого рангу.", "en": "In his pinned comment, Rich classified both 2T and 4T TM 300s as solid B-Tier (close to A). Sensational handmade engines and billet hardware, but traditional 6-spring clutch limits them."}, "pros": {"uk": "Шедевральні двигуни, фрезеровані вузли, підвіска KYB", "en": "Sensational handcrafted engines, billet alloy components, KYB suspension"}, "cons": {"uk": "Немає діафрагмового зчеплення, жорстка рама, рідкісні запчастини", "en": "No diaphragm clutch, rigid aluminum twin-spar frame, boutique parts network"}, "upgrade_tip": {"uk": "Підбір м'якших пружин зчеплення та захист радіаторів.", "en": "Tune clutch springs and fit heavy-duty protection."}}, {"id": "kawasaki-kdx-220", "tier": "B", "brand": "Kawasaki", "name": {"uk": "Kawasaki KDX 200 / 220", "en": "Kawasaki KDX 200 / 220"}, "engine_type": "2T", "displacement": "200cc / 220cc", "fuel_system": "Keihin PWK 33/35", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове 6-пружинне", "en": "Cable-actuated 6-Spring"}, "timestamp_sec": 0, "timestamp_str": "Pinned", "summary": {"uk": "Легендарний мотор-трактор. Близький до A-Tier, але рама родом з 90-х.", "en": "Legendary woods tractor engine. Borderline A-Tier, but dated 1990s geometry."}, "analysis": {"uk": "Річ назвав двигун KDX неймовірним: він витягує на будь-яких обертах і вражає кожного разу. Але архаїчна підвіска та геометрія ходової залишають його в міцному B-Tier.", "en": "Rich praised the KDX engine as utterly incredible, pulling effortlessly at tractor RPMs. However, dated chassis ergonomics and plush, flex-prone suspension firmly place it in B-tier."}, "pros": {"uk": "Неймовірна низова тяга, безсмертний двигун, копійчане обслуговування", "en": "Phenomenal tractor low-end, indestructible motor, cheap maintenance"}, "cons": {"uk": "Застаріла ергономіка, м'яка підвіска, архаїчні гальма", "en": "Dated riding triangle, soft flexy conventional forks, weak brakes"}, "upgrade_tip": {"uk": "Установка вилки KX500/KX250 (USD fork swap) перетворює його на лісового монстра.", "en": "Modern KX USD fork swap transforms this machine into an unstoppable woods weapon."}}, {"id": "ktm-200-exc", "tier": "B", "brand": "KTM", "name": {"uk": "KTM 200 EXC / XC-W", "en": "KTM 200 EXC / XC-W"}, "engine_type": "2T", "displacement": "200cc", "fuel_system": "Keihin PWK", "clutch_type": "hydraulic", "clutch_name": {"uk": "Гідравлічне 6-пружинне", "en": "Hydraulic 6-Spring"}, "timestamp_sec": 0, "timestamp_str": "Pinned", "summary": {"uk": "Культовий легкий ендуро з чудовою низовою віддачею (pinned comment).", "en": "Cult-favorite lightweight woods bike with great bottom-end snap."}, "analysis": {"uk": "Улюблена багатьма класика від KTM: вага 125-ки з крутним моментом, близьким до 250. Міцний представник B-Tier.", "en": "One of KTM's most cherished historical models: 125 chassis flickability with 250-like torque. A solid B-tier performer."}, "pros": {"uk": "Легкість, чудовий баланс потужності для лісу", "en": "Featherweight feel, perfect power-to-weight balance for single-track"}, "cons": {"uk": "Знятий з виробництва у 2016 році, немає електростартера на старих моделях", "en": "Discontinued since 2016, no electric start on older editions"}, "upgrade_tip": {"uk": "Головка з оптимізованою камерою згоряння (RK Tek head).", "en": "Fit an aftermarket high-compression head (e.g. RK Tek) for wider powerband."}}, {"id": "ktm-group-2t-2006-2012", "tier": "C", "brand": "KTM / Husaberg", "name": {"uk": "KTM 250/300 XC-W (2006–2012)", "en": "KTM 250/300 XC-W (2006–2012)"}, "engine_type": "2T", "displacement": "250cc / 300cc", "fuel_system": "Keihin PWK", "clutch_type": "6-spring", "clutch_name": {"uk": "Гідравлічне 6-пружинне", "en": "Hydraulic 6-Spring"}, "timestamp_sec": 191, "timestamp_str": "3:11", "summary": {"uk": "Хороший двигун, але стара рама, 6-пружинне зчеплення, вібрації та ненадійний стартер.", "en": "Strong motor, but dated frame, 6-spring clutch, vibrations, and fragile starter."}, "analysis": {"uk": "Ці мотоцикли могли б бути в B-Tier завдяки надійному мотору, але 6-пружинне зчеплення набагато швидше втомлюється на технічних клініках, немає балансирного валу (сильні вібрації в кермо), а перші електростартери постійно ламалися.", "en": "While mechanically sturdy, their traditional 6-spring clutch fades under relentless slow drills, severe vibrations numb rider hands (no counterbalancer), and the early external e-starter setup was notoriously failure-prone."}, "pros": {"uk": "Тяговитий двигун Keihin, PDS підвіска, доступність", "en": "Torquey Keihin-fed powerplant, PDS rock clearance, affordable entry cost"}, "cons": {"uk": "6-пружинне зчеплення, відсутність балансирного валу, крихкий стартер Bendix", "en": "6-spring clutch fade, pronounced chassis vibrations, fragile Bendix starter"}, "upgrade_tip": {"uk": "Встановити демпфери керма (PHDS або Flexx bars), посилений стартер Slavens.", "en": "Install anti-vibration bar mounts (PHDS/Flexx) and upgraded high-torque starter kit."}}, {"id": "japanese-2t-motocross", "tier": "C", "brand": "Honda / Kawasaki / Suzuki", "name": {"uk": "Японські кросові 2Т: Honda CR250, Kawasaki KX250, Suzuki RM250 (до 2007/08)", "en": "Japanese 2T Motocross: Honda CR250, Kawasaki KX250, Suzuki RM250 (pre-2008)"}, "engine_type": "2T", "displacement": "250cc", "fuel_system": "Carburetor", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове 6-пружинне", "en": "Cable-actuated 6-Spring"}, "timestamp_sec": 1055, "timestamp_str": "17:35", "summary": {"uk": "Чистокровні кросачі 2000-х: вибуховий підрив, немає низової тяги, легко глухнуть.", "en": "2000s motocross weapons: explosive mid-range hit, zero low-end chug, stall-prone."}, "analysis": {"uk": "Легендарні на мотокрос-треках, але на вузьких кам'янистих стежках вимагають шалених зусиль. Відсутність низового крутного моменту змушує постійно крутити мотор, тросове зчеплення нагрівається за лічені хвилини.", "en": "Glorious on motocross tracks, but demanding in tight single-track. Lack of low-end torque forces riders to rev aggressively, causing the cable clutch to heat up and fade rapidly."}, "pros": {"uk": "Культовий статус, вибуховий адреналін на верхах", "en": "Iconic vintage appeal, thrilling mid-to-top rush on open tracks"}, "cons": {"uk": "Немає низової тяги, жорстка підвіска, швидкий перегрів на малій швидкості", "en": "No low-end chug, stiff MX valving, rapid overheating when crawling"}, "upgrade_tip": {"uk": "Важкий маховик (+11-13 oz), перепускний клапан випуску, обважнювач кошика зчеплення.", "en": "Heavy flywheel weight (+11-13 oz), torque exhaust pipe, Rekluse or Hinson clutch."}}, {"id": "japanese-4t-motocross", "tier": "C", "brand": "Honda / Yamaha / Kawasaki / Suzuki", "name": {"uk": "Японські 4-тактні кросовики 250 & 450 (CRF-R, YZ-F, KX-F, RM-Z)", "en": "Japanese 4-Stroke Motocross 250 & 450 (CRF-R, YZ-F, KX-F, RM-Z)"}, "engine_type": "4T", "displacement": "250cc / 450cc", "fuel_system": "EFI / FCR Carb", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове / Гідравлічне 6-пружинне", "en": "Cable/Hydraulic 6-Spring"}, "timestamp_sec": 1317, "timestamp_str": "21:57", "summary": {"uk": "Занадто різкі й жорсткі. Миттєво глохнуть на низах (flame out) і швидко закипають.", "en": "Too aggressive and stiff. Frequent low-RPM flame-outs and rapid boil-overs without fan."}, "analysis": {"uk": "Кросові 4-тактники мають занадто високу першу передачу, агресивну картографію та відсутність вентиляторів охолодження. Спроба їхати на них повільний хард-ендуро призводить до постійних заглохань і закипання антифризу.", "en": "Motocross 4-strokes feature tall first gearing, sharp throttle response, and no cooling fans. Attempting slow technical enduro on them leads to frustrating flame-outs and boiling coolant."}, "pros": {"uk": "Величезна потужність на відкритому просторі, чудова підвіска для стрибків", "en": "Raw high-RPM horsepower, unmatched jump absorption on motocross tracks"}, "cons": {"uk": "Глохнуть на низах (flame out), закипають без вентилятора, важкий вижим зчеплення", "en": "Prone to low-RPM stalling, boil over without fans, aggressive clutch fatigue"}, "upgrade_tip": {"uk": "Обов'язковий вентилятор радіатора, коротка передача, автозчеплення Rekluse.", "en": "Mandatory auxiliary radiator fan, lower final gearing, Rekluse auto-clutch."}}, {"id": "kawasaki-klx-140-230", "tier": "C", "brand": "Kawasaki", "name": {"uk": "Kawasaki KLX 140 & KLX 230", "en": "Kawasaki KLX 140 & KLX 230"}, "engine_type": "4T", "displacement": "140cc / 233cc", "fuel_system": "EFI / Carb", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове багатодискове", "en": "Cable Multi-plate"}, "timestamp_sec": 648, "timestamp_str": "10:48", "summary": {"uk": "Чудові навчальні трейлові байки для початківців, але мають скромні можливості.", "en": "Friendly entry-level play bikes, great for learning basics but mechanically limited."}, "analysis": {"uk": "Річ підкреслює, що це цілком прийнятні байки (C-Tier) для навчання основам. Вони надійні й невибагливі, але малий кліренс, бюджетна підвіска та повітряне охолодження обмежують їх на справжніх перешкодах.", "en": "Rich affirms these are totally respectable C-tier learning platforms. Reliable and friendly for acquiring foundational balance, but low ground clearance, soft budget suspension, and air cooling limit extreme feats."}, "pros": {"uk": "Низьке сідло, дружня віддача, простота обслуговування", "en": "Low seat height, forgiving throttle, bulletproof air-cooled reliability"}, "cons": {"uk": "Малий кліренс, пробивання підвіски, слабка потужність на підйомах", "en": "Low ground clearance, soft non-adjustable forks, limited hill-climbing power"}, "upgrade_tip": {"uk": "Жорсткіші пружини вилки, алюмінієве кермо та надійний захист картера.", "en": "Stiffer fork springs, aluminum handlebars, and a sturdy aluminum skid plate."}}, {"id": "suzuki-drz400", "tier": "C", "brand": "Suzuki", "name": {"uk": "Suzuki DR-Z400 / DR-Z400S", "en": "Suzuki DR-Z400 / DR-Z400S"}, "engine_type": "4T", "displacement": "398cc", "fuel_system": "Mikuni BSR36", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове 6-пружинне", "en": "Cable-actuated 6-Spring"}, "timestamp_sec": 1523, "timestamp_str": "25:23", "summary": {"uk": "Невмирущий танк подвійного призначення: важкий і високий, але справжній боєць.", "en": "Unkillable dual-sport tank: heavy with high center of gravity, yet stubbornly capable."}, "analysis": {"uk": "Один із учнів Річа пройшов повну хард-ендуро клініку на DR-Z400. Байк дуже важкий (понад 140 кг) з високим центром ваги та старою 5-ступкою, але завдяки надійному низовому тракторному мотору він здатний подолати маршрут.", "en": "A student completed Rich's intensive enduro clinic aboard a DR-Z400. While heavy (140+ kg) with a top-heavy stance and antiquated 5-speed box, its bulletproof tractor torque allows skilled riders to survive."}, "pros": {"uk": "Легендарна надійність, низова тяга, ресурс двигуна", "en": "Bulletproof reliability, tractor low-end grunt, massive engine lifespan"}, "cons": {"uk": "Велика маса (140+ кг), високий центр тяжіння, архаїчна 5-ступінчаста коробка", "en": "Heavy curb weight (140+ kg), high center of gravity, antiquated 5-speed transmission"}, "upgrade_tip": {"uk": "Короткі зірки (14/47), захист бічних кришок двигуна (CFC case savers), полегшення.", "en": "Shorter 14/47 gearing, essential case-saver armor, stripping unnecessary road gear."}}, {"id": "gpx-tse-300", "tier": "C", "brand": "GPX", "name": {"uk": "GPX TSE 300 (Китайський 2-тактник)", "en": "GPX TSE 300 (Chinese 2-Stroke)"}, "engine_type": "2T", "displacement": "300cc", "fuel_system": "Carburetor", "clutch_type": "diaphragm", "clutch_name": {"uk": "Діафрагмове (бюджетна копія)", "en": "Budget Diaphragm Clone"}, "timestamp_sec": 1699, "timestamp_str": "28:19", "summary": {"uk": "Приваблива ціна та копія рами KTM, але зчеплення починає верещати за 5 хвилин.", "en": "Affordable clone with KTM chassis lineage, but clutch screams within 5 minutes."}, "analysis": {"uk": "Річ спочатку жартома назвав його S-Tier через доступність для новачків, але детальний вердикт — C-Tier. Метал фрикційних дисків зчеплення низької якості: за 5 хвилин повільних вправ зчеплення почало верещати. Проте, якщо за 500$ замінити кошик і диски на оригінал від KTM, байк піднімається до B чи навіть A!", "en": "After playfully teasing S-tier for budget accessibility, Rich delivers the real verdict: C-Tier. Lower-grade steel in the clutch plates caused loud chirping within 5 minutes of clutch drills. However, dropping in a \\$500 OEM KTM clutch pack upgrades it to B or even A!"}, "pros": {"uk": "Доступна вартість нового байка, копія геометрії KTM, діафрагмова схема", "en": "Accessible price point, KTM-derived ergonomics, diaphragm design architecture"}, "cons": {"uk": "Низька якість сталі дисків зчеплення (верещить при перегріві), нерівномірна якість збірки", "en": "Inferior plate metallurgy causes screaming clutch fade, inconsistent QA hardware"}, "upgrade_tip": {"uk": "Пряма заміна заводського пакету зчеплення на оригінальний KTM DDS Clutch Pack.", "en": "Directly drop in a genuine OEM KTM DDS clutch assembly to cure slippage and noise."}}, {"id": "pre-2005-dirt-bikes", "tier": "D", "brand": "Various Brands", "name": {"uk": "Всі мотоцикли 2005 року і старші", "en": "2005 & Older Dirt Bikes (All Brands)"}, "engine_type": "2T & 4T", "displacement": "Various", "fuel_system": "Carburetor", "clutch_type": "various", "clutch_name": {"uk": "Тросові / Старі гідравлічні", "en": "Vintage Cable / Early Hydraulic"}, "timestamp_sec": 100, "timestamp_str": "1:40", "summary": {"uk": "Застаріла геометрія, вага та ергономіка. Навчатися технічному ендуро на них вкрай важко.", "en": "Outdated geometry, heavy weight, and ergonomics. Extremely punishing for modern skills."}, "analysis": {"uk": "Річ наводить приклад райдерів, які приїжджають на CR250 1997 року: геометрія рами, вузькі підніжки, тугий вижим тросового зчеплення та відсутність запчастин роблять проходження технічних курсів справжнім випробуванням.", "en": "Rich illustrates riders arriving on 1997 CR250s: antiquated stand-up ergonomics, cramped cockpits, stiff cable clutches, and scarce parts turn technical training into an uphill struggle."}, "pros": {"uk": "Ностальгія, дешевизна початкової покупки", "en": "Nostalgic appeal, minimal upfront purchase price"}, "cons": {"uk": "Застаріла ергономіка, слабкі гальма, неможливість дозувати тягу на рівні сучасних байків", "en": "Severe ergonomics deficit, poor braking, lack of modern low-speed chassis compliance"}, "upgrade_tip": {"uk": "Краще інвестувати кошти в сучасніший мотоцикл покоління 2013+.", "en": "Better to allocate upgrade funds toward purchasing a 2013+ generation platform."}}, {"id": "dual-sport-300", "tier": "D", "brand": "Honda / Kawasaki / Yamaha", "name": {"uk": "Dual-Sport 300cc: Honda CRF300L, Kawasaki KLX 300, Yamaha XT250", "en": "Dual-Sport 300cc: Honda CRF300L, Kawasaki KLX 300, Yamaha XT250"}, "engine_type": "4T", "displacement": "250cc - 296cc", "fuel_system": "EFI", "clutch_type": "6-spring", "clutch_name": {"uk": "Тросове м'яке зчеплення", "en": "Soft Cable Multi-plate"}, "timestamp_sec": 717, "timestamp_str": "11:57", "summary": {"uk": "Важкі дорожні компроміси: зчеплення згорає на підйомах за 5 хвилин вправ.", "en": "Heavy street-legal dual-sports: clutches overheat and fry on inclines within 5 minutes."}, "analysis": {"uk": "Ці мотоцикли важать понад 140 кг і створені для спокійних доріг та ґрунтовок. Їхні зчеплення не розраховані на технічне буксування: при спробі подолати підйом на першій передачі мотор закипає, а диски зчеплення вигорають за лічені хвилини.", "en": "Weighing in excess of 140 kg, these bikes are tailored for casual commuting and fire roads. Their delicate clutches cannot withstand technical slipping: during slow uphill drills, the clutch quickly fries and engines overheat."}, "pros": {"uk": "Дорожня легальність (Street Legal), колосальний міжсервісний інтервал, дешевизна", "en": "Street-legal out of the box, massive service intervals, budget-friendly"}, "cons": {"uk": "Велика маса (140+ кг), надто м'яке зчеплення згорає при навантаженні, м'яка підвіска", "en": "Excessive weight (140+ kg), fragile clutch burns under load, under-damped suspension"}, "upgrade_tip": {"uk": "Посилені пружини зчеплення Barnett/EBC, заміна заднього амортизатора, захист радіатора.", "en": "Stiffer Barnett/EBC clutch springs and friction plates, aftermarket shock, radiator armor."}}, {"id": "adventure-bikes", "tier": "D", "brand": "Various Brands", "name": {"uk": "Adventure Bikes (KTM Adventure, Tenere 700, BMW GS тощо)", "en": "Adventure Bikes (KTM Adventure, Yamaha Tenere 700, BMW GS, etc.)"}, "engine_type": "4T", "displacement": "500cc - 1200cc", "fuel_system": "EFI", "clutch_type": "hydraulic", "clutch_name": {"uk": "Дорожнє зчеплення", "en": "Street/Adventure Multi-plate"}, "timestamp_sec": 2092, "timestamp_str": "34:52", "summary": {"uk": "Важкі туристичні гіганти. Категорично не підходять для технічного хард-ендуро.", "en": "Heavy adventure tourers. Categorically ill-suited for technical hard enduro."}, "analysis": {"uk": "Річ підкреслює: тур-ендуро — чудові байки для подорожей, але вони абсолютно не створені для технічного ендуро. Маса понад 200 кг несе ризик важких травм при падінні, а повільне повзання в камінні миттєво перегріває мотор і зчеплення.", "en": "Rich emphasizes that while ADV machines are marvelous for overland touring, they are fundamentally mismatched for technical single-track. Over 200 kg of bulk poses severe injury risks, while slow rock crawling overheats engine and clutch."}, "pros": {"uk": "Комфорт на асфальті та ґрунтовках, величезний бак, перевезення багажу", "en": "Highway comfort, enormous fuel range, long-haul luggage capability"}, "cons": {"uk": "Колосальна маса (200+ кг), високий ризик травмування, миттєве закипання на трейлах", "en": "Enormous mass (200+ kg), severe injury risk when dropped, quick engine boiling"}, "upgrade_tip": {"uk": "Використовувати за прямим призначенням (туризм, гравійні дороги).", "en": "Enjoy for their intended purpose: scenic gravel overland routes and adventure touring."}}];
+        const APP_LOCALE = '{{ app.request.locale }}';
+
+        let activeTier = 'ALL';
+        let activeEngine = 'ALL';
+        let filterText = '';
+
+        function setIrcTier(tier) {
+            activeTier = tier;
+            document.querySelectorAll('.filter-btn[data-tier]').forEach(b => {
+                b.classList.toggle('active', b.dataset.tier === tier);
+            });
+            applyIrcFilters();
+        }
+
+        function setIrcEngine(eng) {
+            activeEngine = eng;
+            document.querySelectorAll('.filter-btn[data-engine]').forEach(b => {
+                b.classList.toggle('active', b.dataset.engine === eng);
+            });
+            applyIrcFilters();
+        }
+
+        function applyIrcFilters() {
+            filterText = document.getElementById('irc-search').value.toLowerCase().trim();
+            renderIrcBikes();
+        }
+
+        function renderIrcBikes() {
+            const tiers = ['S', 'A', 'B', 'C', 'D'];
+            let total = 0;
+            const isUk = APP_LOCALE === 'uk';
+
+            tiers.forEach(tier => {
+                const block = document.getElementById('block-tier-' + tier);
+                const grid = document.getElementById('grid-' + tier);
+                grid.innerHTML = '';
+
+                if (activeTier !== 'ALL' && activeTier !== tier) {
+                    block.style.display = 'none';
+                    return;
+                }
+
+                const list = BIKES_DATA.filter(b => {
+                    if (b.tier !== tier) return false;
+                    if (activeEngine !== 'ALL') {
+                        if (activeEngine === '2T' && !b.engine_type.includes('2T')) return false;
+                        if (activeEngine === '4T' && !b.engine_type.includes('4T')) return false;
+                        if (activeEngine === 'Electric' && b.engine_type !== 'Electric') return false;
+                    }
+                    if (filterText) {
+                        const name = (b.name[APP_LOCALE] || b.name['en']).toLowerCase();
+                        const brand = b.brand.toLowerCase();
+                        const sum = (b.summary[APP_LOCALE] || '').toLowerCase();
+                        const ana = (b.analysis[APP_LOCALE] || '').toLowerCase();
+                        if (!name.includes(filterText) && !brand.includes(filterText) && !sum.includes(filterText) && !ana.includes(filterText)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                });
+
+                if (list.length === 0) {
+                    block.style.display = 'none';
+                } else {
+                    block.style.display = 'block';
+                    total += list.length;
+                    document.getElementById('count-' + tier).innerText = list.length + (isUk ? ' мод.' : ' models');
+
+                    list.forEach(b => {
+                        const card = document.createElement('div');
+                        card.className = 'card-bike';
+
+                        const cTag = b.clutch_type === 'diaphragm' ? 'clutch-diaphragm' : (b.clutch_type === 'none' ? 'clutch-none' : 'clutch-spring');
+                        const ytLangParams = isUk ? '&hl=uk&cc_lang_pref=uk' : '&hl=en&cc_lang_pref=en';
+                        const ytUrl = b.timestamp_sec > 0 
+                            ? `https://www.youtube.com/watch?v=yzFRHV1r8vc&t=${b.timestamp_sec}s${ytLangParams}` 
+                            : `https://www.youtube.com/watch?v=yzFRHV1r8vc?${ytLangParams.substring(1)}`;
+
+                        card.innerHTML = `
+                            <div>
+                                <span class="card-brand">${b.brand}</span>
+                                <div class="card-head">
+                                    <h3 class="card-name">${b.name[APP_LOCALE] || b.name.en}</h3>
+                                    <span class="pill-tier ${b.tier}">${b.tier}-Tier</span>
+                                </div>
+                                <div class="tags-list">
+                                    <span class="tag-pill">${b.engine_type} • ${b.displacement}</span>
+                                    <span class="tag-pill ${cTag}">⚙️ ${b.clutch_name[APP_LOCALE] || b.clutch_name.en}</span>
+                                    <span class="tag-pill">${b.fuel_system}</span>
+                                </div>
+                                <div class="card-summary">${b.summary[APP_LOCALE] || b.summary.en}</div>
+                                <div class="card-analysis">${b.analysis[APP_LOCALE] || b.analysis.en}</div>
+                                <div class="pros-cons">
+                                    <div class="pro"><span>✓</span><span><strong>+</strong> ${b.pros[APP_LOCALE] || b.pros.en}</span></div>
+                                    <div class="con"><span>✕</span><span><strong>−</strong> ${b.cons[APP_LOCALE] || b.cons.en}</span></div>
+                                </div>
+                                <div class="card-upgrade">
+                                    <strong>💡 ${isUk ? 'Порада щодо апгрейду:' : 'Upgrade Recommendation:'}</strong> ${b.upgrade_tip[APP_LOCALE] || b.upgrade_tip.en}
+                                </div>
+                            </div>
+                            <div class="card-foot">
+                                <span class="ts-time">⏱️ ${b.timestamp_str}</span>
+                                <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="btn-yt">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                                    <span>${isUk ? 'Момент у відео' : 'Video Jump'}</span>
+                                </a>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
+            });
+
+            document.getElementById('irc-no-results').style.display = total === 0 ? 'block' : 'none';
+        }
+
+        renderIrcBikes();
+    </script>
+{% endblock %}

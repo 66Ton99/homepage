@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'history.title'|trans }} — {{ vehicle.make.name }} {{ vehicle.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li><a href="{{ path('vehicles_make', {make: vehicle.make.slug}) }}">{{ vehicle.make.name }}</a></li>
+    <li><a href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ vehicle.name }}</a></li>
+    <li>{{ 'history.title'|trans }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ vehicle.make.name }} {{ vehicle.name }}</p>
+        <h1>{{ 'history.title'|trans }}</h1>
+    </section>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'history.kicker'|trans }}</p><h2>{{ 'history.revisions'|trans }}</h2></div>
+            <div class="count">{{ 'index.count'|trans({'%count%': total}) }}</div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'history.when'|trans }}</th>
+                        <th scope="col">{{ 'history.who'|trans }}</th>
+                        <th scope="col">{{ 'history.summary'|trans }}</th>
+                        <th scope="col">{{ 'history.compare'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for revision in revisions %}
+                        <tr>
+                            <th scope="row">{{ revision.createdAt|format_datetime('medium', 'short') }}</th>
+                            <td>{{ revision.author ? revision.author.displayName : 'history.importer'|trans }}</td>
+                            <td>
+                                {{ revision.summary }}
+                                {% if revision.rollback %}<span class="convention-note">{{ 'history.rollback'|trans }}</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if revision.parent %}
+                                    <a href="{{ path('vehicles_diff', {make: vehicle.make.slug, slug: vehicle.slug, from: revision.parent.id, to: revision.id}) }}">{{ 'history.diff'|trans }}</a>
+                                {% endif %}
+                                {% if is_granted('ROLE_MODERATOR') %}
+                                    <form method="post" action="{{ path('vehicles_rollback', {make: vehicle.make.slug, slug: vehicle.slug, revision: revision.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('rollback' ~ revision.id) }}">
+                                        <button type="submit">{{ 'moderation.restore'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" action="{{ path('vehicles_report', {make: vehicle.make.slug, slug: vehicle.slug, revision: revision.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('report' ~ revision.id) }}">
+                                    <input type="text" name="reason" placeholder="{{ 'moderation.reason'|trans }}" required>
+                                    <button type="submit">{{ 'moderation.report'|trans }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+{% endblock %}

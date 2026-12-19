@@ -1,0 +1,122 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    {{- vehicle ? 'edit.editing'|trans({'%vehicle%': vehicle.make.name ~ ' ' ~ vehicle.name}) : 'edit.new'|trans -}}
+{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    {% if vehicle %}
+        <li><a href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ vehicle.name }}</a></li>
+        <li>{{ 'edit.title'|trans }}</li>
+    {% else %}
+        <li>{{ 'edit.new'|trans }}</li>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'edit.eyebrow'|trans }}</p>
+        <h1>{{ vehicle ? vehicle.name : 'edit.new'|trans }}</h1>
+        <p>{{ 'edit.intro_note'|trans }}</p>
+    </section>
+
+    {# Every rule below was declared once, on the server. The bundle generates
+       the browser's copy from that same metadata — including for rows added
+       after this page loaded — and the server re-checks all of it regardless. #}
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+
+        <article class="panel">
+            <div class="panel-header">
+                <div><p class="section-kicker">{{ 'edit.identity'|trans }}</p><h2>{{ 'edit.identity'|trans }}</h2></div>
+            </div>
+            <div class="panel-body">
+                {{ form_row(form.make) }}
+                {{ form_row(form.name) }}
+                {% if form.slug is defined %}{{ form_row(form.slug) }}{% endif %}
+                {{ form_row(form.modelYear) }}
+                {{ form_row(form.category) }}
+                {{ form_row(form.propulsion) }}
+                {% if form.status is defined %}{{ form_row(form.status) }}{% endif %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">{{ 'edit.prose'|trans }}</p>
+                    <h2>{{ 'edit.prose'|trans }}</h2>
+                    <p>{{ 'edit.prose_note'|trans({'%locale%': app.request.locale|upper}) }}</p>
+                </div>
+            </div>
+            <div class="panel-body">
+                {{ form_row(form.intro) }}
+                {{ form_row(form.body) }}
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <div><p class="section-kicker">{{ 'edit.variants'|trans }}</p><h2>{{ 'edit.variants'|trans }}</h2>
+                <p>{{ 'edit.variants_note'|trans }}</p></div>
+            </div>
+            <div class="panel-body">
+                {# The ids matter: the validator finds each form element by
+                   getElementById, and a collection whose container has no id
+                   is dropped from the model along with every row in it. This
+                   template renders the rows itself rather than through
+                   form_row, so the ids have to be written here. #}
+                <div class="collection" id="{{ form.variants.vars.id }}" data-collection data-row-attribute="data-variant-row"
+                     data-prototype="{{ form_widget(form.variants.vars.prototype)|e('html_attr') }}"
+                     data-index="{{ form.variants|length }}">
+                    {% for variant in form.variants %}
+                        <div class="collection-item" id="{{ variant.vars.id }}" data-variant-row>{{ form_widget(variant) }}
+                            <button type="button" class="remove" data-collection-remove>{{ 'edit.remove'|trans }}</button>
+                        </div>
+                    {% endfor %}
+                </div>
+                {# Adding a row needs JavaScript; editing the rows that are here
+                   does not, and neither does saving. #}
+                <button type="button" data-collection-add hidden>{{ 'edit.add_variant'|trans }}</button>
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">{{ 'edit.values'|trans }}</p>
+                    <h2>{{ 'edit.values'|trans }}</h2>
+                    <p>{{ 'edit.values_note'|trans }}</p>
+                </div>
+                <div class="count">{{ 'index.count'|trans({'%count%': form.values|length}) }}</div>
+            </div>
+            <div class="panel-body">
+                <div class="collection" id="{{ form.values.vars.id }}" data-collection data-row-attribute="data-spec-row"
+                     data-prototype="{{ form_widget(form.values.vars.prototype)|e('html_attr') }}"
+                     data-index="{{ form.values|length }}">
+                    {# The id is what the validator finds the row's model by,
+                       and data-spec-row is what the row's own constraint finds
+                       the row by. Both on the wrapper this template renders,
+                       because form_widget() is what is called here. #}
+                    {% for value in form.values %}
+                        <div class="collection-item" id="{{ value.vars.id }}" data-spec-row>{{ form_widget(value) }}
+                            <button type="button" class="remove" data-collection-remove>{{ 'edit.remove'|trans }}</button>
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-collection-add hidden>{{ 'edit.add_value'|trans }}</button>
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-body">
+                {{ form_row(form.summary) }}
+                {{ form_row(form.website) }}
+                {{ form_row(form.openedAt) }}
+                <button type="submit">{{ 'edit.save'|trans }}</button>
+            </div>
+        </article>
+    {{ form_end(form) }}
+{% endblock %}

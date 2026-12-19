@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'moderation.title'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li>{{ 'moderation.title'|trans }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'moderation.eyebrow'|trans }}</p>
+        <h1>{{ 'moderation.title'|trans }}</h1>
+        <p>{{ 'moderation.intro'|trans }}</p>
+    </section>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'moderation.reports'|trans }}</p><h2>{{ 'moderation.open_reports'|trans }}</h2></div>
+            <div class="count">{{ 'index.count'|trans({'%count%': reports|length}) }}</div>
+        </div>
+        <div class="panel-body">
+            {% if reports is empty %}
+                <p>{{ 'moderation.no_reports'|trans }}</p>
+            {% else %}
+                <ul>
+                    {% for report in reports %}
+                        <li>
+                            <a href="{{ path('vehicles_history', {make: report.revision.vehicle.make.slug, slug: report.revision.vehicle.slug}) }}">{{ report.revision.vehicle.name }}</a>
+                            — {{ report.reason }}
+                            <span class="note">{{ report.createdAt|format_datetime('medium', 'short') }}</span>
+                            <form method="post" action="{{ path('vehicles_resolve_report', {id: report.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('resolve' ~ report.id) }}">
+                                <button type="submit">{{ 'moderation.resolve'|trans }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'moderation.recent'|trans }}</p><h2>{{ 'moderation.recent_changes'|trans }}</h2></div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'history.when'|trans }}</th>
+                        <th scope="col">{{ 'history.who'|trans }}</th>
+                        <th scope="col">{{ 'search.vehicle'|trans }}</th>
+                        <th scope="col">{{ 'history.summary'|trans }}</th>
+                        <th scope="col">{{ 'moderation.actions'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for revision in recent %}
+                        <tr>
+                            <th scope="row">{{ revision.createdAt|format_datetime('short', 'short') }}</th>
+                            <td>{{ revision.author ? revision.author.displayName : 'history.importer'|trans }}</td>
+                            <td><a href="{{ path('vehicles_show', {make: revision.vehicle.make.slug, slug: revision.vehicle.slug}) }}">{{ revision.vehicle.name }}</a></td>
+                            <td>{{ revision.summary }}</td>
+                            <td>
+                                {% if revision.parent %}
+                                    <form method="post" action="{{ path('vehicles_rollback', {make: revision.vehicle.make.slug, slug: revision.vehicle.slug, revision: revision.parent.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('rollback' ~ revision.parent.id) }}">
+                                        <button type="submit">{{ 'moderation.undo'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                                {% if revision.author %}
+                                    {# One action, because a spammer's damage is spread over every
+                                       page they touched. #}
+                                    <form method="post" action="{{ path('vehicles_mass_revert', {id: revision.author.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('revert' ~ revision.author.id) }}">
+                                        <input type="hidden" name="reason" value="abuse">
+                                        <button type="submit">{{ 'moderation.revert_all'|trans }}</button>
+                                    </form>
+                                    <form method="post" action="{{ path('vehicles_block', {id: revision.author.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('block' ~ revision.author.id) }}">
+                                        <button type="submit">{{ revision.author.blocked ? 'moderation.unblock'|trans : 'moderation.block'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+{% endblock %}

@@ -1,0 +1,5 @@
+# Everything the application serves lives under one prefix, the bundle's own
+# AJAX endpoint included. See design.md D10.
+svaroh_js_form_validator:
+    resource: '@SvarohJsFormValidatorBundle/Resources/config/routing.yaml'
+    prefix: /vehicles/_validator

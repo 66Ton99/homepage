@@ -1,6 +1,29 @@
 User-agent: *
 Allow: /
 
+# The wiki's write and history URLs. A crawler that follows every
+# diff walks a combinatorial explosion of pages that answer nothing
+# a search result should lead to; the vehicle pages themselves stay
+# open, and are listed in /vehicles/sitemap.xml.
+Disallow: /vehicles/login
+Disallow: /vehicles/register
+Disallow: /vehicles/verify/
+Disallow: /vehicles/account
+Disallow: /vehicles/moderation
+Disallow: /vehicles/new
+Disallow: /vehicles/search
+Disallow: /vehicles/compare
+Disallow: /uk/vehicles/login
+Disallow: /uk/vehicles/register
+Disallow: /uk/vehicles/verify/
+Disallow: /uk/vehicles/account
+Disallow: /uk/vehicles/moderation
+Disallow: /uk/vehicles/new
+Disallow: /uk/vehicles/search
+Disallow: /uk/vehicles/compare
+Disallow: /*/edit$
+Disallow: /*/history
+
 # Explicitly allow AI/answer engines to read the reference data
 User-agent: GPTBot
 Allow: /
@@ -12,3 +35,4 @@ User-agent: PerplexityBot
 Allow: /
 
 Sitemap: https://66ton99.org.ua/sitemap.xml
+Sitemap: https://66ton99.org.ua/vehicles/sitemap.xml

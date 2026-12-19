@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.check_email'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'account.eyebrow'|trans }}</p>
+        <h1>{{ 'account.check_email'|trans }}</h1>
+        <p>{{ 'account.check_email_body'|trans({'%email%': email}) }}</p>
+    </section>
+{% endblock %}

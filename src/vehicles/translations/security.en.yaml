@@ -1,0 +1,4 @@
+# What the firewall reports. AccountChecker throws its message as an
+# authentication status, so it is looked up here rather than in messages.
+account:
+    blocked: This account has been blocked.

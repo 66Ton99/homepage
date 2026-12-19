@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.verify_failed'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'account.eyebrow'|trans }}</p>
+        <h1>{{ 'account.verify_failed'|trans }}</h1>
+        {# Expired, already spent and simply wrong all read the same. Saying
+           which would say whether the link ever existed. #}
+        <p>{{ 'account.verify_failed_body'|trans }}</p>
+
+        <form method="post" action="{{ path('vehicles_verify_resend', {id: id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('resend' ~ id) }}">
+            <button type="submit">{{ 'account.resend'|trans }}</button>
+        </form>
+    </section>
+{% endblock %}

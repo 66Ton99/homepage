@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'wiki.name'|trans }} — 66ton99.org.ua{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'wiki.eyebrow'|trans }}</p>
+        <h1>{{ 'wiki.name'|trans }}</h1>
+        <p>{{ 'wiki.intro'|trans }}</p>
+    </section>
+
+    {# Filters live in the URL, so a filtered list can be linked. Plain GET,
+       so it works with JavaScript disabled. #}
+    <form class="toolbar" method="get" action="{{ path('vehicles_index') }}" role="search">
+        <label class="section-kicker" for="q">{{ 'search.label'|trans }}</label>
+        <input id="q" name="q" type="search" value="{{ query }}" placeholder="{{ 'search.placeholder'|trans }}">
+
+        <label class="section-kicker" for="propulsion">{{ 'filter.propulsion'|trans }}</label>
+        <select id="propulsion" name="propulsion">
+            <option value="">{{ 'filter.any'|trans }}</option>
+            {% for option in propulsion_types %}
+                <option value="{{ option.value }}"{{ propulsion == option ? ' selected' : '' }}>{{ option.labelKey|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="section-kicker" for="category">{{ 'filter.category'|trans }}</label>
+        <select id="category" name="category">
+            <option value="">{{ 'filter.any'|trans }}</option>
+            {% for option in categories %}
+                <option value="{{ option.value }}"{{ category == option ? ' selected' : '' }}>{{ option.labelKey|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">{{ 'filter.apply'|trans }}</button>
+        <a href="{{ path('vehicles_search') }}">{{ 'search.title'|trans }}</a>
+        <a href="{{ path('vehicles_compare') }}">{{ 'compare.title'|trans }}</a>
+        <a href="{{ path('vehicles_irc_top') }}" style="color: #ff6600; font-weight: 700;">IRC Tier List</a>
+    </form>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="section-kicker">{{ 'index.kicker'|trans }}</p>
+                <h2>{{ 'index.vehicles'|trans }}</h2>
+            </div>
+            <div class="count">{{ 'index.count'|trans({'%count%': total}) }}</div>
+        </div>
+
+        {% if vehicles is empty %}
+            <div class="panel-body"><p>{{ 'index.empty'|trans }}</p></div>
+        {% else %}
+            <div class="cards">
+                {% for vehicle in vehicles %}
+                    <a class="card" href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">
+                        <h3>{{ vehicle.make.name }} {{ vehicle.name }}</h3>
+                        <p>{{ vehicle.modelYear ?? 'value.unknown_year'|trans }} · {{ vehicle.category.labelKey|trans }}</p>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="section-kicker">{{ 'index.needs_data_kicker'|trans }}</p>
+                <h2>{{ 'index.needs_data'|trans }}</h2>
+                <p>{{ 'index.needs_data_note'|trans }}</p>
+            </div>
+        </div>
+        <div class="panel-body">
+            {% if needsData is empty %}
+                <p>{{ 'index.needs_data_empty'|trans }}</p>
+            {% else %}
+                <ul>
+                    {% for row in needsData %}
+                        <li>
+                            <a href="{{ path('vehicles_show', {make: row.vehicle.make.slug, slug: row.vehicle.slug}) }}">{{ row.vehicle.make.name }} {{ row.vehicle.name }}</a>
+                            <span class="note">{{ 'index.unknown_values'|trans({'%count%': row.unknowns}) }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </article>
+{% endblock %}

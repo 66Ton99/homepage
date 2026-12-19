@@ -1,0 +1,9 @@
+# Client-side rules are generated from the same Symfony validation metadata the
+# server enforces; they are never hand-written.
+svaroh_js_form_validator:
+    js_validation: true
+    # On, so the bundle owns error reporting. Left off, the browser's native
+    # constraint validation stops the submit event before the bundle can render
+    # its list — one unstyled bubble, in the browser's language rather than the
+    # page's. See design.md D1a.
+    html5_validation: true

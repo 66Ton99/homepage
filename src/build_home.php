@@ -58,10 +58,12 @@ function tools(array $items, string $openLabel, string $hreflang): string
 $enTools = [
     ['/awg-to-amps', 'AWG to amps', ICON],
     ['/trip-calc', 'Trip cost calculator', ICON_TRIP],
+    ['/vehicles', 'Vehicles wiki', ICON],
 ];
 $ukTools = [
     ['/uk/awg-to-amps', 'AWG в ампери', ICON],
     ['/uk/trip-calc', 'Калькулятор поїздки', ICON_TRIP],
+    ['/uk/vehicles', 'Вікі мотоциклів', ICON],
 ];
 
 $EN = [

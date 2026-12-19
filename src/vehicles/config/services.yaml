@@ -1,0 +1,103 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+parameters:
+    # The address verification mail comes from. Real delivery goes through the
+    # host's SMTP relay towards OCI Email Delivery; nothing about that lives in
+    # this repository.
+    app.sender_address: 'vehicles@66ton99.org.ua'
+
+    # The face the social cards are drawn in. DejaVu is what NixOS ships; the
+    # card falls back to GD's bitmap font if the file is not there, because an
+    # ugly card beats a broken image in somebody's preview.
+    app.card_font: '/run/current-system/sw/share/X11/fonts/DejaVuSans.ttf'
+
+    # Where the documents the fixtures cite live. Outside the repository on
+    # purpose: homepage is public, and a manufacturer spec sheet is neither
+    # ours to mirror nor something the site should serve. The importer only
+    # ever reads a file here to hash it.
+    app.source_directory: '%kernel.project_dir%/var/sources'
+
+    # Read by the login page and the connect route to decide whether Google
+    # sign-in exists at all on this deployment. Empty in the repository; the
+    # real value comes from the host's environment file.
+    app.google_client_id: '%env(default::GOOGLE_CLIENT_ID)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Import\FixtureImporter:
+        arguments:
+            $sourceDirectory: '%app.source_directory%'
+
+    App\Command\ImportFixtureCommand:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
+    App\Controller\CardController:
+        arguments:
+            $fontPath: '%app.card_font%'
+
+    App\Security\EmailVerifier:
+        arguments:
+            $senderAddress: '%app.sender_address%'
+
+    # The application secret, not a secret of its own: the stamp only has to be
+    # unforgeable by whoever is filling the form in.
+    App\Security\SpamGuard:
+        arguments:
+            $secret: '%kernel.secret%'
+
+    # The limiters' store, reachable so the suite can start each test with a
+    # clean budget. It has to be the real, persistent pool rather than an
+    # in-memory one: the test kernel resets resettable services between
+    # requests, which would empty an array adapter halfway through the very
+    # flood a test is staging.
+    test.rate_limiter_pool:
+        alias: app.rate_limiter
+        public: true
+
+    # The login page asks whether the button should be there.
+    App\Twig\SignInOptions:
+        arguments:
+            $googleClientId: '%app.google_client_id%'
+
+when@test:
+    services:
+        # The suite reaches for these through the container, so they have to be
+        # fetchable rather than inlined away. The ones carrying arguments are
+        # restated in full: a definition here replaces the one above rather
+        # than adding to it.
+        _defaults:
+            autowire: true
+            autoconfigure: true
+            public: true
+
+        App\Spec\RegistrySynchroniser: ~
+        App\Read\ComparisonBuilder: ~
+        App\Wiki\RevisionService: ~
+        App\Wiki\SnapshotRestorer: ~
+        App\Wiki\DraftMapper: ~
+        App\Wiki\MarkupSanitiser: ~
+        App\Security\EditThrottle: ~
+        App\Security\GoogleAccountResolver: ~
+
+        App\Import\FixtureImporter:
+            arguments:
+                $sourceDirectory: '%app.source_directory%'
+
+        App\Security\SpamGuard:
+            arguments:
+                $secret: '%kernel.secret%'
+
+        Doctrine\ORM\EntityManagerInterface: '@doctrine.orm.entity_manager'
+        Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface: '@security.user_password_hasher'

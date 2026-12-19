@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Make{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li><a href="{{ path('vehicles_admin') }}">{{ 'admin.title'|trans }}</a></li>
+    <li><a href="{{ path('app_admin_make_index') }}">Make</a></li>
+    <li>#{{ make.id }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'admin.title'|trans }}</p>
+        <h1>Make #{{ make.id }}</h1>
+    </section>
+
+    <article class="panel">
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                    <tr>
+                        <th scope="row">Id</th>
+                        <td class="value">{{ make.id }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Slug</th>
+                        <td class="value">{{ make.slug }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Name</th>
+                        <td class="value">{{ make.name }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Country</th>
+                        <td class="value">{{ make.country }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-body">
+            <a href="{{ path('app_admin_make_index') }}">{{ 'admin.back'|trans }}</a>
+            <a href="{{ path('app_admin_make_edit', {'id': make.id}) }}">{{ 'admin.edit'|trans }}</a>
+        </div>
+    </article>
+{% endblock %}

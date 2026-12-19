@@ -1,0 +1,22 @@
+parameters:
+    level: 6
+    paths:
+        - src
+        - tests
+    excludePaths:
+        analyseAndScan:
+            - src/Kernel.php
+    symfony:
+        # The dev container. Services that exist only in the test environment —
+        # the rate limiter's pool alias, for one — are unknown to it, so their
+        # lookups are not checked here.
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+        constantHassers: false
+    doctrine:
+        objectManagerLoader: tests/object-manager.php
+
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-symfony/rules.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-doctrine/rules.neon

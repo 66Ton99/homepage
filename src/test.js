@@ -487,15 +487,16 @@ function parseMoney(text) {
 
 async function runTripLinks() {
   console.log("\n== Trip calc homepage & sitemap ==");
-  for (const [file, href, label] of [
-    ["../site/_pages/index.html", "/trip-calc", "EN"],
-    ["../site/_pages/uk-index.html", "/uk/trip-calc", "UK"],
+  for (const [file, href, vehiclesHref, label] of [
+    ["../site/_pages/index.html", "/trip-calc", "/vehicles", "EN"],
+    ["../site/_pages/uk-index.html", "/uk/trip-calc", "/uk/vehicles", "UK"],
   ]) {
     const dom = new JSDOM(fs.readFileSync(file, "utf8"));
     const d = dom.window.document;
     check(`${label} homepage links to ${href}`, Boolean(d.querySelector(`a[href="${href}"]`)), true);
+    check(`${label} homepage links to ${vehiclesHref}`, Boolean(d.querySelector(`a[href="${vehiclesHref}"]`)), true);
     const asideCounts = [...d.querySelectorAll("aside.links header span:last-child")].map((el) => el.textContent);
-    check(`${label} homepage lists 02 tools`, asideCounts.includes("02"), true);
+    check(`${label} homepage lists 03 tools`, asideCounts.includes("03"), true);
   }
   const sitemap = fs.readFileSync("../site/sitemap.xml", "utf8");
   check("sitemap lists /trip-calc", sitemap.includes("<loc>https://66ton99.org.ua/trip-calc</loc>"), true);

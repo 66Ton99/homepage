@@ -41,3 +41,81 @@ jobs:
       # material selectors and the shareable URL in both languages.
       - name: Run tests
         run: nix develop --command bash -c 'cd src && npm test'
+
+  # The application, in its own job. The static-site job above is untouched and
+  # still reports independently: a broken wiki must not read as a broken site,
+  # and vice versa.
+  vehicles:
+    name: Vehicles wiki
+    runs-on: ubuntu-latest
+
+    services:
+      # MySQL 8.0, matching the host. The suite runs on SQLite locally so that a
+      # fresh checkout needs nothing but `nix develop`; this is where the
+      # MySQL-specific DDL in migrations/ is actually executed.
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: vehicles
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: "mysql://root:ci@127.0.0.1:3306/vehicles?serverVersion=8.0&charset=utf8mb4"
+
+    defaults:
+      run:
+        working-directory: src/vehicles
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same flake as the generators — it lives at the repository root, two
+      # levels up from this job's working directory. One `nix develop` covers
+      # both halves, so CI and a contributor's shell agree on PHP, Composer and
+      # Node.
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: composer.json is well formed
+        run: nix develop ../.. --command composer validate --strict
+
+      - name: Install dependencies
+        run: nix develop ../.. --command composer install --no-interaction --no-progress
+
+      - name: Lint
+        run: |
+          nix develop ../.. --command php bin/console lint:yaml config translations --parse-tags
+          nix develop ../.. --command php bin/console lint:twig templates
+          nix develop ../.. --command php bin/console lint:container
+
+      - name: Static analysis
+        run: nix develop ../.. --command composer phpstan
+
+      # Migrations run against a real MySQL before the tests do, so the DDL is
+      # proven on the engine the host actually uses rather than only on the
+      # mapping metadata.
+      - name: Migrations
+        run: |
+          nix develop ../.. --command php bin/console doctrine:migrations:migrate --no-interaction
+          nix develop ../.. --command php bin/console doctrine:schema:validate
+
+      - name: PHP tests
+        run: nix develop ../.. --command composer test
+
+      - name: Install front-end dependencies
+        run: nix develop ../.. --command npm install --no-audit --no-fund
+
+      # Built assets are never committed, so the build has to be proven here.
+      - name: Build assets
+        run: nix develop ../.. --command npm run build
+
+      - name: Built assets stay out of git
+        run: |
+          if [ -n "$(git status --porcelain -- public/build)" ]; then
+            echo "::error::public/build/ is not ignored. Nothing built belongs in this repository."
+            exit 1
+          fi

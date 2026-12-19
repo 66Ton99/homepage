@@ -1,0 +1,21 @@
+# Sign-in with Google, as a server-side Authorization Code flow.
+#
+# No third-party script reaches the page: the reader is sent to Google by a
+# redirect and comes back with a code the server exchanges itself. That keeps
+# the site's standing rule — analytics and nothing else — intact.
+#
+# The credentials are not here. They come from the host's environment file, the
+# same place APP_SECRET and DATABASE_URL live, and the defaults below are empty
+# so the container still builds on a machine that has none — CI, a fresh
+# checkout, a contributor who is not testing the Google path.
+knpu_oauth2_client:
+    clients:
+        google:
+            type: google
+            client_id: '%env(default::GOOGLE_CLIENT_ID)%'
+            client_secret: '%env(default::GOOGLE_CLIENT_SECRET)%'
+
+            # One redirect URI to register with Google, not one per language:
+            # this route is deliberately outside the localised import.
+            redirect_route: google_check
+            redirect_params: {}

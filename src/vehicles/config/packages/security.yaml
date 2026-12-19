@@ -1,0 +1,69 @@
+security:
+    password_hashers:
+        # "auto" is Symfony's current recommendation, and it moves when that
+        # recommendation does. AppUserRepository rehashes on login, so a cost
+        # bump reaches existing accounts without anybody resetting anything.
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # An administrator is a moderator with more, not a parallel track. Without
+    # this, ROLE_ADMIN was a label that unlocked nothing — every check in the
+    # application asked for ROLE_MODERATOR, so the "administrator" the accounts
+    # capability requires enforced strictly less than the role below it.
+    role_hierarchy:
+        ROLE_MODERATOR: [ROLE_EDITOR]
+        ROLE_ADMIN: [ROLE_MODERATOR]
+
+    providers:
+        app_users:
+            entity:
+                class: App\Entity\AppUser
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler|_wdt|assets|build)/
+            security: false
+
+        main:
+            lazy: true
+            provider: app_users
+
+            # Runs on every request, not only at login: blocking an account has
+            # to end its sessions rather than wait for its next one.
+            user_checker: App\Security\AccountChecker
+
+            custom_authenticators:
+                - App\Security\LoginFormAuthenticator
+                # Claims /vehicles/connect/google/check. The form authenticator
+                # stays the entry point: an anonymous request to a write route
+                # lands on the login page, which offers both ways in.
+                - App\Security\GoogleAuthenticator
+
+            entry_point: App\Security\LoginFormAuthenticator
+
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+
+            logout:
+                path: /vehicles/logout
+                invalidate_session: true
+
+    access_control:
+        # Server-side, on the route, regardless of what the UI showed. Both
+        # locales in one pattern: /vehicles/… and /uk/vehicles/… are the same
+        # page and carry the same rights.
+        - { path: '^/(uk/)?vehicles/moderation', roles: ROLE_MODERATOR }
+        - { path: '^/(uk/)?vehicles/account', roles: ROLE_USER }
+        - { path: '^/(uk/)?vehicles/new$', roles: ROLE_EDITOR }
+        - { path: '^/(uk/)?vehicles/[a-z0-9-]+/[a-z0-9-]+/edit$', roles: ROLE_EDITOR }
+        - { path: '^/(uk/)?vehicles/[a-z0-9-]+/[a-z0-9-]+/history/[0-9]+/(rollback|restore)$', roles: ROLE_MODERATOR }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

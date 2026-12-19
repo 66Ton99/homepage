@@ -1,0 +1,122 @@
+# KTM Freeride E, model year 2027.
+#
+# Transcribed from KTM-technical-specifications.pdf — three pages, each a
+# full-page JPEG with no text layer, so the values were read from the page
+# images rather than extracted.
+#
+# Every `raw` below is what the sheet prints, untouched: the inconsistent
+# decimal separators, the shouted units, and the template placeholder that
+# leaked out of KTM's own document. Normalising is the importer's job; this
+# file is the record of what the source actually says.
+
+make:
+    slug: ktm
+    name: KTM
+    country: AT
+
+vehicle:
+    slug: freeride-e-2027
+    name: Freeride E
+    model_year: 2027
+    category: enduro
+    propulsion: electric
+    status: published
+
+source:
+    kind: pdf
+    title: 'Technical Specifications — 2027 KTM Freeride E'
+    publisher: KTM
+    # The PDF itself is not in this repository and is never served by the
+    # site — facts with a citation, not a reproduction. Put it in the
+    # importer's source directory (var/sources/ by default) and the SHA-256 is
+    # recorded from the file, so a later re-read starts from the same bytes.
+    file: KTM-technical-specifications.pdf
+    retrieved_at: '2026-08-21'
+    note: 'Three pages, each a full-page JPEG with no text layer. Values read from the page images.'
+
+# Where the missing wheelbase was checked a second time.
+sources:
+    ktm-web:
+        kind: url
+        title: 'Technical Specifications — 2027 KTM FREERIDE E'
+        publisher: KTM
+        url: 'https://www.ktm.com/en-us/models/electric/freeride/2027-ktm-freeridee/technical-specifications.html'
+        retrieved_at: '2026-08-26'
+        note: "KTM's own live page. Checked because a placeholder in a PDF might have been a transcription artifact; it is not."
+
+translations:
+    en:
+        intro: >-
+            A battery-electric enduro built around KTM's MX50 lithium-ion pack,
+            with a 19.2 kW peak motor and no gearbox to speak of.
+    uk:
+        intro: >-
+            Електричний ендуро на літій-іонній батареї KTM MX50 з піковою
+            потужністю 19,2 кВт і без коробки передач у звичному сенсі.
+
+values:
+    # ENGINE
+    - { attribute: motor_type, raw: '50,4 V - PMSM' }
+    - { attribute: system_voltage, raw: '50,4 V' }
+    - { attribute: max_power, raw: '19,2 KW' }
+    - { attribute: rated_power, raw: '8,3 KW' }
+    # The sheet does not say where this is measured. A permanent-magnet motor's
+    # published torque is conventionally at the shaft, and saying so explicitly
+    # is what keeps it out of a row with Stark's rear-wheel figure.
+    - { attribute: torque, raw: '37.6 NM', convention: torque_at_motor_shaft }
+    - { attribute: max_motor_speed, raw: '12000 RPM' }
+    - { attribute: battery_capacity_charge, raw: '110 AH' }
+    - { attribute: battery_type, raw: 'MX50 LITHIUM-ION BATTERY' }
+
+    # CHARGING. The sheet prints "90 - 265 V / 50 - 60 HZ" as one row; it is
+    # two quantities and becomes two values.
+    - { attribute: charger_power, raw: '660 W' }
+    - { attribute: charger_line_voltage, raw: '90 - 265 V' }
+    - { attribute: charger_line_frequency, raw: '50 - 60 HZ' }
+    - { attribute: charging_time_80, raw: '360 MIN.' }
+    - { attribute: charging_time_100, raw: '480 MIN.' }
+
+    # CHASSIS
+    - { attribute: frame_design, raw: 'CHROME-MOLYBDENUM STEEL FRAME' }
+    - { attribute: subframe_design, raw: 'ALUMINIUM / POLYAMIDE GLASS FIBER' }
+    - { attribute: handlebar, raw: 'PRO TAPER, ALUMINUM Ø 28/22 MM' }
+    # Printed as "Steering head angle 65.6 °", measured from horizontal. The
+    # registry stores rake from vertical, so this converts to 24.4° for
+    # display while the citation keeps 65.6.
+    - { attribute: rake, raw: '65.6 °', convention: rake_from_horizontal }
+    - { attribute: fork_offset, raw: '20 MM' }
+    - { attribute: front_brake, raw: 'DISC BRAKE' }
+    - { attribute: rear_brake, raw: 'DISC BRAKE' }
+    - { attribute: front_brake_disc_diameter, raw: '260 MM' }
+    - { attribute: rear_brake_disc_diameter, raw: '220 MM' }
+    - { attribute: wheels, raw: '1.60 X 21"; 2.15 X 18"' }
+    - { attribute: front_tyre, raw: '90/90' }
+    - { attribute: rear_tyre, raw: '120/90' }
+    - { attribute: front_tyre_width, raw: '90' }
+    - { attribute: front_tyre_aspect, raw: '90' }
+    - { attribute: rear_tyre_width, raw: '120' }
+    - { attribute: rear_tyre_aspect, raw: '90' }
+    - { attribute: chain, raw: '520, NON-SEALED' }
+    - { attribute: secondary_gear_ratio, raw: '13:50' }
+
+    # SUSPENSION. The sheet repeats the steering head angle here with the same
+    # value; one registry entry, one group — the duplication is presentation.
+    - { attribute: front_suspension, raw: 'WP XACT USD FORK' }
+    - { attribute: rear_suspension, raw: 'WP XPLOR SHOCK ABSORBER WITH PDS' }
+    - { attribute: front_suspension_travel, raw: '250 MM' }
+    - { attribute: rear_suspension_travel, raw: '240 MM' }
+
+    # DIMENSIONS
+    - { attribute: seat_height, raw: '910 MM', convention: unqualified }
+    # Printed as "Weight (without fuel)" — a template artifact on a
+    # battery-electric motorcycle. Mapped to the registry's dry-weight
+    # attribute; the source's own wording survives in the citation.
+    - { attribute: dry_weight, raw: '112 KG' }
+    - { attribute: ground_clearance, raw: '360 MM', convention: unqualified }
+    # Printed as "FEHLENDE VARIABLE" — German for "missing variable", KTM's own
+    # template placeholder on a customer-facing sheet. Unknown, and the
+    # placeholder is kept only as a note.
+    - attribute: wheelbase
+      raw: 'FEHLENDE VARIABLE'
+      source: ktm-web
+      note: "Printed as KTM's own template placeholder, FEHLENDE VARIABLE. Not a transcription artifact: KTM's live technical-specifications page for this model still showed the same placeholder when it was checked on 2026-08-26. No wheelbase has been published for this model year."

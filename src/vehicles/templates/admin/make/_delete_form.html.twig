@@ -1,0 +1,5 @@
+<form method="post" action="{{ path('app_admin_make_delete', {'id': make.id}) }}"
+      onsubmit="return confirm('{{ 'admin.delete_confirm'|trans|e('js') }}');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ make.id) }}">
+    <button type="submit">{{ 'admin.delete'|trans }}</button>
+</form>

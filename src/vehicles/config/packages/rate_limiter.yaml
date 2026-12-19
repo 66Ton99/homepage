@@ -1,0 +1,55 @@
+# Every limiter here runs on this host and nowhere else — no external service,
+# no cross-origin request added to any page.
+#
+# Login is not in this list: the firewall's own login_throttling covers it, and
+# it knows things a generic limiter does not, such as which user was named.
+framework:
+    cache:
+        pools:
+            # One pool for every limiter, so the test environment can swap the
+            # whole lot for an in-memory adapter and start each test with a
+            # clean budget instead of inheriting the last one's.
+            app.rate_limiter:
+                adapter: cache.app
+
+    rate_limiter:
+        registration:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: app.rate_limiter
+
+        verification_resend:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'
+            cache_pool: app.rate_limiter
+
+        # New accounts are throttled harder than established ones. The wiki has
+        # one maintainer; an account a week old that wants sixty edits an hour
+        # can wait, and one an hour old almost certainly should.
+        edit_new_account:
+            policy: sliding_window
+            limit: 8
+            interval: '1 hour'
+            cache_pool: app.rate_limiter
+
+        edit_established:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+            cache_pool: app.rate_limiter
+
+        # The read API is public and cacheable; this is a floor under a client
+        # that ignores the cache headers, not a paywall.
+        api:
+            policy: sliding_window
+            limit: 300
+            interval: '1 hour'
+            cache_pool: app.rate_limiter
+
+        report:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+            cache_pool: app.rate_limiter

@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'removed.title'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'removed.eyebrow'|trans }}</p>
+        <h1>{{ 'removed.title'|trans }}</h1>
+        {# Removed, not deleted: the record and its history are intact and a
+           moderator can put it back. #}
+        <p>{{ 'removed.body'|trans }}</p>
+        <p><a href="{{ path('vehicles_index') }}">{{ 'removed.back'|trans }}</a></p>
+    </section>
+{% endblock %}

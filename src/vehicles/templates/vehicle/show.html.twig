@@ -1,0 +1,174 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ vehicle.make.name }} {{ vehicle.name }}{% if vehicle.modelYear %} ({{ vehicle.modelYear }}){% endif %} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block description %}{{ (translation.intro ?? fallback.intro ?? '')|striptags|slice(0, 200) }}{% endblock %}
+
+{% block opengraph %}
+    {{ parent() }}
+    {# Drawn from the site's own palette and typography — no manufacturer
+       photograph, because none may be published without written permission. #}
+    <meta property="og:url" content="{{ url('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">
+    <meta property="og:image" content="{{ url('vehicles_card', {make: vehicle.make.slug, slug: vehicle.slug}) }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="{{ vehicle.make.name }} {{ vehicle.name }} — {{ 'wiki.name'|trans }}">
+    <meta name="twitter:image" content="{{ url('vehicles_card', {make: vehicle.make.slug, slug: vehicle.slug}) }}">
+    <meta name="twitter:image:alt" content="{{ vehicle.make.name }} {{ vehicle.name }} — {{ 'wiki.name'|trans }}">
+{% endblock %}
+
+{% block alternates %}
+    {% for locale in ['en', 'uk'] %}
+        <link rel="alternate" hreflang="{{ locale }}"
+              href="{{ url('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug, _locale: locale}) }}">
+    {% endfor %}
+    <link rel="alternate" hreflang="x-default"
+          href="{{ url('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug, _locale: 'en'}) }}">
+{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li><a href="{{ path('vehicles_make', {make: vehicle.make.slug}) }}">{{ vehicle.make.name }}</a></li>
+    <li>{{ vehicle.name }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ vehicle.make.name }} · {{ vehicle.category.labelKey|trans }} · {{ vehicle.propulsion.labelKey|trans }}</p>
+        <h1>{{ vehicle.name }}{% if vehicle.modelYear %} {{ vehicle.modelYear }}{% endif %}</h1>
+
+        {# A missing translation falls back to English and says so, rather than
+           showing an empty section. #}
+        {% if translation is null or translation.intro is null %}
+            {% if fallback and fallback.intro %}
+                <p class="fallback-note">{{ 'i18n.untranslated'|trans }}</p>
+                <p lang="en">{{ fallback.intro }}</p>
+            {% endif %}
+        {% else %}
+            {% if translation.stale %}
+                <p class="fallback-note">{{ 'i18n.stale'|trans }}</p>
+            {% endif %}
+            <p>{{ translation.intro }}</p>
+        {% endif %}
+    </section>
+
+    {# The unit switch is a link, not a script: the choice is in the URL, so the
+       page stays linkable in that state and works with JavaScript disabled. #}
+    <div class="toolbar">
+        <span class="section-kicker">{{ 'units.label'|trans }}</span>
+        {% for system in ['metric', 'imperial'] %}
+            {% if units.value == system %}
+                <span aria-current="true">{{ ('units.' ~ system)|trans }}</span>
+            {% else %}
+                <a href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug, units: system}) }}">{{ ('units.' ~ system)|trans }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if is_granted('ROLE_EDITOR') %}
+            <span class="section-kicker">{{ 'edit.title'|trans }}</span>
+            <a href="{{ path('vehicles_edit', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ 'edit.this'|trans }}</a>
+        {% endif %}
+
+        <span class="section-kicker">{{ 'compare.title'|trans }}</span>
+        <a href="{{ path('vehicles_compare', {a: vehicle.path}) }}">{{ 'compare.against'|trans }}</a>
+
+        <span class="section-kicker">{{ 'vehicle.history'|trans }}</span>
+        <a href="{{ path('vehicles_history', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ 'vehicle.revisions'|trans({'%count%': history|length}) }}</a>
+    </div>
+
+    {% for group in groups %}
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">{{ ('group.' ~ group.group)|trans }}</p>
+                    <h2>{{ ('group.' ~ group.group)|trans }}</h2>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <caption>{{ 'vehicle.table_caption'|trans({'%vehicle%': vehicle.make.name ~ ' ' ~ vehicle.name}) }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'vehicle.attribute'|trans }}</th>
+                            <th scope="col">{{ 'vehicle.value'|trans }}</th>
+                            <th scope="col">{{ 'vehicle.source'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in group.rows %}
+                            <tr>
+                                <th scope="row">
+                                    {{ row.label }}
+                                    {% if row.description %}<span class="note">{{ row.description }}</span>{% endif %}
+                                </th>
+                                <td>
+                                    {% for value in row.values %}
+                                        <div>
+                                            {% if value.variant %}<span class="unit">{{ value.variant }}</span> {% endif %}
+                                            <span class="value{{ value.unknown ? ' unknown' : '' }}{{ value.converted ? ' converted' : '' }}">{{ value.display }}</span>
+                                            {% if value.unit %}<span class="unit">{{ value.unit }}</span>{% endif %}
+                                            {% if value.converted and not value.unknown %}
+                                                <span class="convention-note">{{ 'value.converted'|trans }}</span>
+                                            {% endif %}
+                                            {% if value.convention.value not in ['none', 'unqualified'] %}
+                                                <span class="convention-note">{{ value.convention.labelKey|trans }}</span>
+                                            {% endif %}
+                                            {% if value.note %}<span class="note">{{ value.note }}</span>{% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    {% for value in row.values %}
+                                        <div class="provenance">
+                                            {% if value.source %}
+                                                {% if value.source.url %}
+                                                    <a href="{{ value.source.url }}" rel="nofollow noopener">{{ value.source.publisher }}</a>
+                                                {% else %}
+                                                    {{ value.source.publisher }}
+                                                {% endif %}
+                                                · {{ value.source.retrievedAt|format_date('medium') }}
+                                            {% endif %}
+                                            {% if value.original %}· <span title="{{ 'value.as_printed'|trans }}">{{ value.original }}</span>{% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    {% endfor %}
+
+    {% if is_granted('ROLE_MODERATOR') %}
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">{{ 'moderation.title'|trans }}</p>
+                    <h2>{{ 'moderation.rename'|trans }}</h2>
+                    {# A published slug never changes silently: the old one keeps
+                       answering 301 for good, and is never handed to anything
+                       else. That is why this is a moderator action with its own
+                       form rather than a field on the edit page. #}
+                    <p>{{ 'moderation.rename_note'|trans }}</p>
+                </div>
+            </div>
+            <div class="panel-body">
+                <form method="post" action="{{ path('vehicles_rename', {make: vehicle.make.slug, slug: vehicle.slug}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('rename' ~ vehicle.id) }}">
+                    <div class="field">
+                        <label for="rename-slug">{{ 'edit.slug'|trans }}</label>
+                        <input id="rename-slug" name="slug" value="{{ vehicle.slug }}"
+                               pattern="[a-z0-9]+(-[a-z0-9]+)*" required>
+                    </div>
+                    <button type="submit">{{ 'moderation.rename'|trans }}</button>
+                </form>
+            </div>
+        </article>
+    {% endif %}
+
+    {% if unknowns > 0 %}
+        <p class="fallback-note">{{ 'vehicle.unknown_values'|trans({'%count%': unknowns}) }}</p>
+    {% endif %}
+{% endblock %}

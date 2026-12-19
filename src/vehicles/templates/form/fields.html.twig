@@ -1,0 +1,27 @@
+{# The application owns error reporting: its own markup, in the page's language
+   and styling, with every error listed rather than one native bubble on the
+   first offending field. #}
+{% use 'form_div_layout.html.twig' %}
+
+{% block form_row %}
+    {% set row_class = 'field' ~ (errors|length ? ' has-error' : '') %}
+    <div class="{{ row_attr.class|default('') }} {{ row_class }}"
+         {%- for name, value in row_attr|filter((v, k) => k != 'class') %} {{ name }}="{{ value }}"{% endfor %}>
+        {{- form_label(form) -}}
+        {{- form_errors(form) -}}
+        {{- form_widget(form) -}}
+        {%- if help is not empty -%}
+            <span class="help">{{ help|trans({}, translation_domain) }}</span>
+        {%- endif -%}
+    </div>
+{% endblock %}
+
+{% block form_errors %}
+    {%- if errors|length > 0 -%}
+        <ul class="form-errors" role="alert">
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{% endblock %}

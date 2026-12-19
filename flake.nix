@@ -23,7 +23,13 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = [
-            pkgs.php85 # gd + freetype + mbstring, all needed by the generators
+            # The default php85 build already carries everything both halves
+            # need: gd + freetype + mbstring for the generators, and
+            # pdo_mysql + intl + mbstring + opcache for src/vehicles/. Built
+            # with withExtensions instead, gd would lose freetype and
+            # make_og.php would stop rendering text.
+            pkgs.php85
+            pkgs.php85.packages.composer # src/vehicles/ dependencies
             pkgs.nodejs_24
           ];
         };

@@ -1,0 +1,127 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'search.title'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{# A result page is a query, not content: useful to link, not to index. #}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li>{{ 'search.title'|trans }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'search.eyebrow'|trans }}</p>
+        <h1>{{ 'search.title'|trans }}</h1>
+        <p>{{ 'search.intro'|trans }}</p>
+    </section>
+
+    {# Plain GET. Every choice lands in the query string, so the result is a
+       URL somebody can send, and the whole page works without JavaScript. #}
+    <form class="toolbar" method="get" action="{{ path('vehicles_search') }}" role="search">
+        <label class="section-kicker" for="q">{{ 'search.label'|trans }}</label>
+        <input id="q" name="q" type="search" value="{{ query }}" placeholder="{{ 'search.placeholder'|trans }}">
+
+        <label class="section-kicker" for="make">{{ 'filter.make'|trans }}</label>
+        <select id="make" name="make">
+            <option value="">{{ 'filter.any'|trans }}</option>
+            {% for row in makes %}
+                <option value="{{ row.make.slug }}"{{ make and make.slug == row.make.slug ? ' selected' : '' }}>{{ row.make.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="section-kicker" for="year">{{ 'filter.year'|trans }}</label>
+        <select id="year" name="year">
+            <option value="">{{ 'filter.any'|trans }}</option>
+            {% for option in years %}
+                <option value="{{ option }}"{{ year == option ? ' selected' : '' }}>{{ option }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="section-kicker" for="propulsion">{{ 'filter.propulsion'|trans }}</label>
+        <select id="propulsion" name="propulsion">
+            <option value="">{{ 'filter.any'|trans }}</option>
+            {% for option in propulsion_types %}
+                <option value="{{ option.value }}"{{ propulsion == option ? ' selected' : '' }}>{{ option.labelKey|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="section-kicker" for="category">{{ 'filter.category'|trans }}</label>
+        <select id="category" name="category">
+            <option value="">{{ 'filter.any'|trans }}</option>
+            {% for option in categories %}
+                <option value="{{ option.value }}"{{ category == option ? ' selected' : '' }}>{{ option.labelKey|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">{{ 'search.submit'|trans }}</button>
+    </form>
+
+    {% if searched %}
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">{{ 'search.results_kicker'|trans }}</p>
+                    <h2>{{ 'search.results'|trans }}</h2>
+                </div>
+                <div class="count">{{ 'index.count'|trans({'%count%': total}) }}</div>
+            </div>
+
+            {% if results is empty %}
+                <div class="panel-body"><p>{{ 'search.no_results'|trans }}</p></div>
+            {% else %}
+                {# Two or more picked here go straight into the comparison. The
+                   checkboxes submit as v[], which /vehicles/compare accepts
+                   alongside the documented ?a=…&b=… form. #}
+                <form method="get" action="{{ path('vehicles_compare') }}">
+                    <div class="table-wrap">
+                        <table>
+                            <caption>{{ 'search.caption'|trans }}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col"><span class="unit">{{ 'compare.pick'|trans }}</span></th>
+                                    <th scope="col">{{ 'search.vehicle'|trans }}</th>
+                                    <th scope="col">{{ 'search.make'|trans }}</th>
+                                    <th scope="col">{{ 'search.year'|trans }}</th>
+                                    <th scope="col">{{ 'filter.category'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vehicle in results %}
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" name="v[]" value="{{ vehicle.path }}"
+                                                   id="pick-{{ vehicle.make.slug }}-{{ vehicle.slug }}"
+                                                   aria-label="{{ 'compare.pick_one'|trans({'%vehicle%': vehicle.make.name ~ ' ' ~ vehicle.name}) }}">
+                                        </td>
+                                        <th scope="row">
+                                            <a href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ vehicle.name }}</a>
+                                        </th>
+                                        <td><a href="{{ path('vehicles_make', {make: vehicle.make.slug}) }}">{{ vehicle.make.name }}</a></td>
+                                        <td class="value">{{ vehicle.modelYear ?? '—' }}</td>
+                                        <td>{{ vehicle.category.labelKey|trans }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="panel-body">
+                        <button type="submit">{{ 'compare.submit'|trans }}</button>
+                    </div>
+                </form>
+            {% endif %}
+        </article>
+
+        {% if pages > 1 %}
+            <nav class="toolbar" aria-label="{{ 'search.pagination'|trans }}">
+                {% for number in 1..pages %}
+                    {% if number == page %}
+                        <span aria-current="page">{{ number }}</span>
+                    {% else %}
+                        <a href="{{ path('vehicles_search', app.request.query.all|merge({page: number})) }}">{{ number }}</a>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,128 @@
+# Stark VARG EX.
+#
+# From the manufacturer's product page, retrieved 2026-08-21. Imperial and
+# metric appear side by side on that page; both are kept verbatim here and
+# normalised on import.
+#
+# Both of the gaps this file opened with are closed, and neither was closed by
+# guessing:
+#
+#   * The model year is not on the product page, but Cycle News published a
+#     dated specification sheet headed "2025 Stark Varg EX" on 2024-12-10. The
+#     slug is no longer provisional.
+#   * Battery capacity is not on the product page either. The same sheet gives
+#     7.2 kWh, so it is imported with that sheet as its source rather than with
+#     the product page's — a citation that names the wrong document is worse
+#     than no citation at all.
+
+make:
+    slug: stark
+    name: Stark Future
+    country: ES
+
+vehicle:
+    slug: varg-ex-2025
+    name: VARG EX
+    model_year: 2025
+    category: enduro
+    propulsion: electric
+    status: published
+
+source:
+    kind: url
+    title: 'Stark VARG EX'
+    publisher: Stark Future
+    url: 'https://starkfuture.com/products/stark-varg-ex'
+    retrieved_at: '2026-08-21'
+
+# Values the product page does not publish cite this instead.
+sources:
+    cyclenews:
+        kind: url
+        title: 'New 2025 Stark Varg EX Specs and Price'
+        publisher: Cycle News
+        url: 'https://www.cyclenews.com/2024/12/article/new-2025-stark-varg-ex-specs-and-price/'
+        retrieved_at: '2026-08-26'
+        note: 'Dated specification sheet, 2024-12-10. Carries the model year and the battery capacity that the manufacturer page omits.'
+
+translations:
+    en:
+        intro: >-
+            An electric enduro sold in two power levels under one model name,
+            with the motor's torque quoted at the rear wheel rather than at the
+            shaft.
+    uk:
+        intro: >-
+            Електричний ендуро, що продається у двох рівнях потужності під
+            однією назвою моделі; крутний момент подано на задньому колесі, а
+            не на валу двигуна.
+
+# "60 / 80 hp" is two bikes' worth of numbers under one model name — two
+# variants, not a range.
+variants:
+    60-hp:
+        name: '60 hp'
+        ord: 10
+    80-hp:
+        name: '80 hp'
+        ord: 20
+
+values:
+    # DRIVE
+    - { attribute: motor_type, raw: 'Carbon fiber housing, 360 V' }
+    - { attribute: system_voltage, raw: '360 V' }
+    - { attribute: max_power, raw: '60 hp', variant: 60-hp }
+    - { attribute: max_power, raw: '80 hp', variant: 80-hp }
+    # Measured at the rear wheel, after reduction — about 1036 N·m. KTM's
+    # 37.6 N·m is at the motor shaft. Same attribute name, different physical
+    # quantity, off by a factor of about 28, and no conversion exists because
+    # neither manufacturer publishes the total reduction.
+    - { attribute: torque, raw: '764 ft-lbs', convention: torque_at_rear_wheel }
+    # Stark's own page publishes no capacity at all. Cycle News' dated
+    # specification sheet does, in energy rather than in charge — which is the
+    # honest unit for a pack whose voltage is quoted and whose amp-hours are
+    # not, so it goes to battery_energy and battery_capacity_charge stays
+    # unknown rather than being back-computed from two published numbers.
+    - { attribute: battery_energy, raw: '7.2 kWh', source: cyclenews }
+    - attribute: battery_capacity_charge
+      raw: ''
+      note: 'Stark publishes the pack in energy (7.2 kWh), not in amp-hours. Deriving one from the other would be arithmetic presented as a citation.'
+
+    # CHARGING. One printed row — "3.5 h @ 120 V / 2 h @ 240 V" — is two
+    # quantities and becomes two values.
+    - { attribute: charger_power, raw: '3.3 kW' }
+    - { attribute: charger_max_current, raw: '16 A' }
+    - { attribute: charging_time_at_120v, raw: '3.5 h' }
+    - { attribute: charging_time_at_240v, raw: '2 h' }
+
+    # CHASSIS
+    - { attribute: frame_design, raw: 'Chromoly steel' }
+    # Printed as "Rake 26.1 º" with a masculine ordinal rather than a degree
+    # sign, measured from vertical — which is what the registry stores.
+    - { attribute: rake, raw: '26.1 º', convention: rake_from_vertical }
+    - { attribute: front_brake, raw: 'Brembo 2-piston caliper' }
+    - { attribute: rear_brake, raw: 'Brembo 1-piston caliper' }
+    - { attribute: front_brake_disc_diameter, raw: '260 mm' }
+    - { attribute: rear_brake_disc_diameter, raw: '220 mm' }
+    - { attribute: front_tyre, raw: '90/90-21' }
+    - { attribute: rear_tyre, raw: '140/80-18' }
+    - { attribute: front_tyre_width, raw: '90' }
+    - { attribute: front_tyre_aspect, raw: '90' }
+    - { attribute: rear_tyre_width, raw: '140' }
+    - { attribute: rear_tyre_aspect, raw: '80' }
+    - { attribute: chain, raw: 'RK MXU UW-ring Gold 520, 7075 T6 rear sprocket' }
+    - { attribute: homologation, raw: 'Europe, Australia, New Zealand, USA, Canada' }
+
+    # SUSPENSION
+    - { attribute: front_suspension, raw: '48 mm closed-cartridge coil-spring fork' }
+    - { attribute: rear_suspension, raw: 'KYB shock' }
+    - { attribute: front_suspension_travel, raw: '300 mm' }
+    - { attribute: rear_suspension_travel, raw: '303 mm' }
+
+    # DIMENSIONS. Seat height is published under two conditions — two
+    # condition-qualified values, never one averaged number.
+    - { attribute: seat_height, raw: '99.0 cm', convention: fully_extended }
+    - { attribute: seat_height, raw: '96.6 cm', convention: static_sag }
+    - { attribute: ground_clearance, raw: '36.8 cm', convention: fully_extended }
+    - { attribute: dry_weight, raw: '264 lbs' }
+    - { attribute: wheelbase, raw: '148.8 cm' }

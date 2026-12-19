@@ -1,0 +1,138 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    {%- if vehicles|length >= 2 -%}
+        {{ vehicles|map(v => v.make.name ~ ' ' ~ v.name)|join(' · ') }} — {{ 'compare.title'|trans }}
+    {%- else -%}
+        {{ 'compare.title'|trans }} — {{ 'wiki.name'|trans }}
+    {%- endif -%}
+{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li>{{ 'compare.title'|trans }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'compare.eyebrow'|trans }}</p>
+        <h1>{{ 'compare.title'|trans }}</h1>
+        <p>{{ 'compare.intro'|trans }}</p>
+    </section>
+
+    {% if missing is not empty %}
+        <p class="fallback-note">{{ 'compare.missing'|trans({'%paths%': missing|join(', ')}) }}</p>
+    {% endif %}
+
+    {% if vehicles|length < 2 %}
+        {# Nothing to compare yet: offer the picker rather than an empty table. #}
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">{{ 'compare.pick'|trans }}</p>
+                    <h2>{{ 'compare.pick_heading'|trans }}</h2>
+                    <p>{{ 'compare.pick_note'|trans }}</p>
+                </div>
+            </div>
+            <form method="get" action="{{ path('vehicles_compare') }}">
+                <div class="panel-body">
+                    <ul class="pick-list">
+                        {% for vehicle in candidates %}
+                            <li>
+                                <label>
+                                    <input type="checkbox" name="v[]" value="{{ vehicle.path }}"
+                                        {{ vehicles|filter(v => v.id == vehicle.id)|length ? ' checked' : '' }}>
+                                    {{ vehicle.make.name }} {{ vehicle.name }}{% if vehicle.modelYear %} {{ vehicle.modelYear }}{% endif %}
+                                </label>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <button type="submit">{{ 'compare.submit'|trans }}</button>
+                </div>
+            </form>
+        </article>
+    {% else %}
+        <div class="toolbar">
+            <span class="section-kicker">{{ 'units.label'|trans }}</span>
+            {% for system in ['metric', 'imperial'] %}
+                {% if units.value == system %}
+                    <span aria-current="true">{{ ('units.' ~ system)|trans }}</span>
+                {% else %}
+                    <a href="{{ path('vehicles_compare', query|merge({units: system})) }}">{{ ('units.' ~ system)|trans }}</a>
+                {% endif %}
+            {% endfor %}
+            <a href="{{ path('vehicles_search') }}">{{ 'compare.change'|trans }}</a>
+        </div>
+
+        {% for group in groups %}
+            <article class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="section-kicker">{{ ('group.' ~ group.group)|trans }}</p>
+                        <h2>{{ ('group.' ~ group.group)|trans }}</h2>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="compare-table">
+                        <caption>{{ 'compare.caption'|trans }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'vehicle.attribute'|trans }}</th>
+                                {% for vehicle in vehicles %}
+                                    <th scope="col">
+                                        <a href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ vehicle.make.name }} {{ vehicle.name }}</a>
+                                    </th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in group.rows %}
+                                <tr>
+                                    {# The unit is stated once, on the row, not repeated in every
+                                       cell — a column of figures in one unit is the point of
+                                       converting on write. #}
+                                    <th scope="row">
+                                        {{ row.label }}
+                                        {% if row.unit %}<span class="unit">{{ row.unit }}</span>{% endif %}
+                                        {% if row.conventionNote %}
+                                            {# Values measured differently never share a row. This
+                                               attribute turned up under more than one measuring
+                                               point, so it became more than one row and neither is
+                                               summarised into a verdict. #}
+                                            <span class="note">{{ row.conventionNote }}</span>
+                                        {% endif %}
+                                    </th>
+
+                                    {% for cell in row.cells %}
+                                        <td>
+                                            {% if cell is empty %}
+                                                <span class="unknown" title="{{ 'compare.not_recorded_title'|trans }}">{{ 'compare.not_recorded'|trans }}</span>
+                                            {% else %}
+                                                {% for value in cell %}
+                                                    <div>
+                                                        {% if value.variant %}<span class="unit">{{ value.variant }}</span> {% endif %}
+                                                        <span class="value{{ value.unknown ? ' unknown' : '' }}{{ value.converted ? ' converted' : '' }}">{{ value.display }}</span>
+                                                        {% if value.converted and not value.unknown %}
+                                                            <span class="convention-note">{{ 'value.converted'|trans }}</span>
+                                                        {% endif %}
+                                                        {% if row.differs and value.canonical is not null %}
+                                                            {% if value.canonical == row.max %}<span class="extreme">{{ 'compare.highest'|trans }}</span>{% endif %}
+                                                            {% if value.canonical == row.min %}<span class="extreme">{{ 'compare.lowest'|trans }}</span>{% endif %}
+                                                        {% endif %}
+                                                        {% if value.note %}<span class="note">{{ value.note }}</span>{% endif %}
+                                                    </div>
+                                                {% endfor %}
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

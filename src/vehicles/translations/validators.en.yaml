@@ -1,0 +1,65 @@
+# Constraint messages.
+#
+# Separate from messages.* because that is the domain the validator — and the
+# bundle, when it bakes the browser's copy of a message at render time — looks
+# them up in. Symfony's own constraint messages live here too, so moving the
+# whole application to one domain would silently lose the Ukrainian of every
+# message this file does not restate.
+
+slug:
+    format: A slug is lower-case letters, digits and single hyphens.
+
+attribute:
+    slug_format: An attribute slug is lower-case letters, digits and single underscores.
+
+source:
+    url_required: An online source needs the URL it was read from.
+    checksum_required: A file source needs the SHA-256 of the file, or nobody can re-read the same bytes.
+    sha256_format: That is not a SHA-256 digest.
+
+image:
+    licence_required: An image cannot be published without a licence.
+    author_required: An image cannot be published without naming its author.
+    source_required: An image cannot be published without the URL it came from.
+
+revision:
+    summary_required: Say what you changed.
+
+account:
+    email_taken: That address already has an account.
+    name_taken: That display name is taken.
+    name_format: A display name starts with a letter or a digit.
+    password_required: Choose a password.
+    password_short: 'The password must be at least {{ limit }} character long.|The password must be at least {{ limit }} characters long.'
+    password_compromised: This password appears in a public breach list. Choose another.
+    passwords_differ: The two passwords do not match.
+
+edit:
+    attribute_required: Choose which attribute this row is.
+    source_required: Every value needs a source.
+    make_required: Choose a manufacturer.
+    name_required: Give the model a name.
+    summary_required: Say what you changed.
+    slug_format: A slug is lower-case letters, digits and single hyphens.
+    slug_taken: 'That slug already belongs to %slug%.'
+    model_year_range: 'A model year is between {{ min }} and {{ max }}.'
+    variant_name_required: Name the variant.
+    variant_slug_required: Give the variant a slug.
+    value_required: Give a value, or mark it unknown.
+    value_unreadable: '"{{ value }}" does not read as this attribute''s type.'
+    value_unknown_unit: '"{{ value }}" is not a unit this attribute can be stored in.'
+    value_out_of_range: '"{{ value }}" is outside the range this attribute allows. Is the unit missing?'
+
+markup:
+    invalid: This text uses markup the wiki does not accept.
+    no_html: HTML is not accepted here. Use **bold**, *italic*, `code`, "## " for a heading, "- " for a list and [text](https://…) for a link.
+    bad_scheme: Only http and https links are accepted.
+    no_entities: HTML entities are not accepted here; write the character itself.
+
+form:
+    rejected: That submission was refused.
+    too_fast: That form was submitted faster than it can be filled in. Try again.
+    expired: That form has been open too long. Reload the page and try again.
+
+    google_incomplete: Google did not return an address for that account.
+    google_unverified: Google has not verified that address. Confirm it with Google, or register with a password.

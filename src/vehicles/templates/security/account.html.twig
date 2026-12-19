@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.title'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li>{{ 'account.title'|trans }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'account.eyebrow'|trans }}</p>
+        <h1>{{ account.displayName }}</h1>
+        {% if not account.verified %}
+            <p class="fallback-note">{{ 'account.unverified'|trans }}</p>
+        {% endif %}
+    </section>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'account.details'|trans }}</p><h2>{{ 'account.title'|trans }}</h2></div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                    <tr><th scope="row">{{ 'account.email'|trans }}</th><td class="value">{{ account.email }}</td></tr>
+                    <tr><th scope="row">{{ 'account.since'|trans }}</th><td class="value">{{ account.createdAt|format_date('medium') }}</td></tr>
+                    <tr>
+                        <th scope="row">{{ 'account.rights'|trans }}</th>
+                        <td class="value">{{ account.roles|join(', ') }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'account.contributions'|trans }}</p><h2>{{ 'account.your_edits'|trans }}</h2></div>
+            <div class="count">{{ 'index.count'|trans({'%count%': edits|length}) }}</div>
+        </div>
+        <div class="panel-body">
+            {% if edits is empty %}
+                <p>{{ 'account.no_edits'|trans }}</p>
+            {% else %}
+                <ul>
+                    {% for revision in edits %}
+                        <li>
+                            <a href="{{ path('vehicles_show', {make: revision.vehicle.make.slug, slug: revision.vehicle.slug}) }}">{{ revision.vehicle.make.name }} {{ revision.vehicle.name }}</a>
+                            — {{ revision.summary }}
+                            <span class="note">{{ revision.createdAt|format_datetime('medium', 'short') }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </article>
+
+    <form method="post" action="{{ path('logout') }}" class="toolbar">
+        <input type="hidden" name="_locale" value="{{ app.request.locale }}">
+        <button type="submit">{{ 'account.log_out'|trans }}</button>
+    </form>
+{% endblock %}

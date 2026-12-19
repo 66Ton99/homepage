@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'diff.title'|trans }} — {{ vehicle.make.name }} {{ vehicle.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li><a href="{{ path('vehicles_show', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ vehicle.name }}</a></li>
+    <li><a href="{{ path('vehicles_history', {make: vehicle.make.slug, slug: vehicle.slug}) }}">{{ 'history.title'|trans }}</a></li>
+    <li>{{ 'diff.title'|trans }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ vehicle.make.name }} {{ vehicle.name }}</p>
+        <h1>{{ 'diff.title'|trans }}</h1>
+        <p>{{ 'diff.between'|trans({'%from%': from.id, '%to%': to.id}) }}</p>
+    </section>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'diff.kicker'|trans }}</p><h2>{{ 'diff.changes'|trans }}</h2></div>
+            {# Unchanged attributes are collapsed to a count rather than listed. #}
+            <div class="count">{{ 'diff.unchanged'|trans({'%count%': diff.unchanged}) }}</div>
+        </div>
+
+        {% if diff.empty %}
+            <div class="panel-body"><p>{{ 'diff.identical'|trans }}</p></div>
+        {% else %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'diff.field'|trans }}</th>
+                            <th scope="col">{{ 'diff.old'|trans }}</th>
+                            <th scope="col">{{ 'diff.new'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for change in diff.changes %}
+                            <tr>
+                                <th scope="row">
+                                    {{ change.key }}
+                                    <span class="note">{{ ('diff.' ~ change.kind)|trans }}</span>
+                                </th>
+                                <td class="value">{{ change.old is iterable ? change.old.original|default('—') : (change.old ?? '—') }}</td>
+                                <td class="value">{{ change.new is iterable ? change.new.original|default('—') : (change.new ?? '—') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </article>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'moderation.reverted_title'|trans }} — {{ 'wiki.name'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'moderation.eyebrow'|trans }}</p>
+        <h1>{{ 'moderation.reverted_title'|trans }}</h1>
+        {# Blocked, not deleted: the account's authorship stays attributed in
+           every revision it wrote. #}
+        <p>{{ 'moderation.reverted_body'|trans({'%name%': author.displayName, '%count%': revisions|length}) }}</p>
+    </section>
+
+    <article class="panel">
+        <div class="panel-body">
+            <ul>
+                {% for revision in revisions %}
+                    <li>
+                        <a href="{{ path('vehicles_show', {make: revision.vehicle.make.slug, slug: revision.vehicle.slug}) }}">{{ revision.vehicle.make.name }} {{ revision.vehicle.name }}</a>
+                        — {{ revision.summary }}
+                    </li>
+                {% endfor %}
+            </ul>
+            <p><a href="{{ path('vehicles_moderation') }}">{{ 'moderation.back'|trans }}</a></p>
+        </div>
+    </article>
+{% endblock %}

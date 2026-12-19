@@ -33,7 +33,9 @@ for url in \
   https://66ton99.org.ua/sitemap.xml \
   https://66ton99.org.ua/og-awg-to-amps.png \
   https://66ton99.org.ua/og-trip-calc.png \
-  https://66ton99.org.ua/og-trip-calc-uk.png
+  https://66ton99.org.ua/og-trip-calc-uk.png \
+  https://66ton99.org.ua/vehicles \
+  https://66ton99.org.ua/vehicles/api/v1/vehicles
 do
   printf '  %-46s %s\n' "${url#https://66ton99.org.ua}" \
     "$(curl -sS -o /dev/null -w '%{http_code}' "$url")"

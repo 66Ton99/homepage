@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../vendor/symfony/routing/Loader/schema/routing.schema.json
+
+# Every route exists twice: English unprefixed under /vehicles, Ukrainian under
+# /uk/vehicles — the scheme the static site already uses. Symfony generates one
+# route per locale and picks between them from the request locale, so
+# path('vehicle_show', …) stays locale-correct without a parameter.
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+    prefix:
+        en: ''
+        uk: /uk
+
+# The API is not localised. A machine reading `torque` wants the canonical
+# figure and the attribute's slug; a label is a rendering concern, and the one
+# place the API carries labels it carries both languages at once.
+api:
+    resource:
+        path: ../src/Api/Controller/
+        namespace: App\Api\Controller
+    type: attribute
+
+# Logout is an action, not a page, and the firewall matches it by literal path
+# rather than by route name. Keeping it out of the localised import means one
+# endpoint instead of two; App\Security\LogoutRedirect sends the reader back to
+# the index in the language their form was rendered in.
+logout:
+    path: /vehicles/logout
+    controller: App\Controller\SecurityController::logout
+    methods: [POST]
+
+# Signing in with Google. Outside the localised import on purpose: Google is
+# configured with one redirect URI, and two locale-prefixed variants would mean
+# registering both and keeping them in step forever. The locale a reader came
+# from is carried in the session's target path instead.
+google:
+    resource:
+        path: ../src/Security/Controller/
+        namespace: App\Security\Controller
+    type: attribute

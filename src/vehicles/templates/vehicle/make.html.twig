@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ make.name }} — {{ 'wiki.name'|trans }}{% endblock %}
+
+{% block breadcrumb %}
+    <li><a href="{{ path('vehicles_index') }}">{{ 'wiki.name'|trans }}</a></li>
+    <li>{{ make.name }}</li>
+{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <p class="eyebrow">{{ 'make.eyebrow'|trans }}</p>
+        <h1>{{ make.name }}</h1>
+    </section>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div><p class="section-kicker">{{ 'index.kicker'|trans }}</p><h2>{{ 'index.vehicles'|trans }}</h2></div>
+            <div class="count">{{ 'index.count'|trans({'%count%': vehicles|length}) }}</div>
+        </div>
+        <div class="cards">
+            {% for vehicle in vehicles %}
+                <a class="card" href="{{ path('vehicles_show', {make: make.slug, slug: vehicle.slug}) }}">
+                    <h3>{{ vehicle.name }}</h3>
+                    <p>{{ vehicle.modelYear ?? 'value.unknown_year'|trans }} · {{ vehicle.category.labelKey|trans }}</p>
+                </a>
+            {% endfor %}
+        </div>
+    </article>
+{% endblock %}

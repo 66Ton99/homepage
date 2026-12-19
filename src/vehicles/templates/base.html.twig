@@ -1,0 +1,94 @@
+{# The tool-page shell, matching homepage/src/template.html: same top bar,
+   breadcrumb, language switch and footer, so /vehicles is not visibly a
+   different site from /awg-to-amps. #}
+<!doctype html>
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0d0e0e">
+
+    <title>{% block title %}{{ 'wiki.name'|trans }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{{ 'wiki.description'|trans }}{% endblock %}">
+    {% block robots %}<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">{% endblock %}
+
+    {% block canonical %}
+        <link rel="canonical" href="{{ url(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all)) }}">
+    {% endblock %}
+    {% block alternates %}{% endblock %}
+
+    {% block opengraph %}
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="66ton99.org.ua">
+        <meta property="og:title" content="{{ block('title')|striptags|trim }}">
+        <meta property="og:description" content="{{ block('description')|striptags|trim }}">
+        <meta property="og:locale" content="{{ app.request.locale == 'uk' ? 'uk_UA' : 'en_GB' }}">
+        <meta property="og:locale:alternate" content="{{ app.request.locale == 'uk' ? 'en_GB' : 'uk_UA' }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ block('title')|striptags|trim }}">
+        <meta name="twitter:description" content="{{ block('description')|striptags|trim }}">
+    {% endblock %}
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    {% block stylesheets %}{{ encore_entry_link_tags('app') }}{% endblock %}
+</head>
+<body>
+<div class="page">
+    <header class="topbar">
+        <a class="brand" href="{{ app.request.locale == 'uk' ? '/uk' : '/' }}">66ton99.org.ua</a>
+        <div class="topbar-meta">
+            <span>{{ 'wiki.name'|trans }}</span>
+            {% if is_granted('ROLE_MODERATOR') %}
+                <a href="{{ path('vehicles_moderation') }}">{{ 'moderation.title'|trans }}</a>
+            {% endif %}
+            {% if app.user %}
+                <a href="{{ path('vehicles_account') }}">{{ app.user.displayName }}</a>
+            {% else %}
+                <a href="{{ path('vehicles_login') }}">{{ 'account.log_in'|trans }}</a>
+            {% endif %}
+            <nav class="langswitch" aria-label="{{ 'nav.language'|trans }}">
+                {% for locale in ['en', 'uk'] %}
+                    {% if locale == app.request.locale %}
+                        <span aria-current="true" lang="{{ locale }}">{{ locale|upper }}</span>
+                    {% else %}
+                        {# The same page in the other language, not the index. #}
+                        <a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all)|merge({_locale: locale})) }}"
+                           hreflang="{{ locale }}" lang="{{ locale }}">{{ locale|upper }}</a>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        </div>
+    </header>
+
+    <nav aria-label="{{ 'nav.breadcrumb'|trans }}">
+        <ol class="breadcrumb">
+            <li><a href="{{ app.request.locale == 'uk' ? '/uk' : '/' }}">{{ 'nav.home'|trans }}</a></li>
+            {% block breadcrumb %}<li>{{ 'wiki.name'|trans }}</li>{% endblock %}
+        </ol>
+    </nav>
+
+    <main id="top">
+        {% block body %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div>{{ 'footer.left'|trans }}</div>
+        <div>{{ 'footer.right'|trans }}</div>
+    </footer>
+</div>
+
+{# Scripts at the end of the body, and not deferred.
+
+   The order matters and is not a preference: the bundle emits each form's
+   model as an inline script, and an inline script runs before a deferred one.
+   Deferring the library would mean every model called into something that had
+   not loaded yet. Here the library is parsed and run first, the config and the
+   models follow, and nothing blocks the page above them. #}
+{% block javascripts %}{{ encore_entry_script_tags('app') }}{% endblock %}
+{{ js_validator_config() }}
+{{ init_js_validation() }}
+</body>
+</html>
