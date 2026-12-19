@@ -1,6 +1,6 @@
 {
     "name": "vehicles-wiki",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "devDependencies": {
         "@babel/core": "^8.0.0",
         "@babel/preset-env": "^8.0.0",

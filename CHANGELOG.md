@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.5] - 2026-12-19
+
+### Fixed
+- Added Doctrine migration `Version20261219150000` to rename `attribute_proposal` foreign-key indexes (`IDX_proposal_*` → `IDX_23670E82*`) so database schema matches ORM metadata.
+- Updated GitHub Actions `Vehicles wiki` job to warm up `dev` cache for `phpstan` and create `vehicles_test` database before running migrations.
+
 ## [1.0.4] - 2026-12-19
 
 ### Added
